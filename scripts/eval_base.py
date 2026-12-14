@@ -94,7 +94,8 @@ def generate_batch(model, tokenizer, prompts: list[str], stop_string) -> list[di
     lengths = tracker.lengths.tolist()
     input_lengths = inputs["attention_mask"].sum(dim=1).tolist()
     return [
-        describe_generation(tokenizer, ids[: length or len(ids)], input_length, model.config.eos_token_id)
+        describe_generation(tokenizer, ids[: length or len(
+            ids)], input_length, model.config.eos_token_id)
         for ids, length, input_length in zip(continuations, lengths, input_lengths, strict=True)
     ]
 
@@ -115,7 +116,8 @@ def describe_generation(tokenizer, generated_ids, input_length, eos_id) -> dict:
     elif len(generated_ids) == MAX_NEW_TOKENS:
         finish_reason = "length"
     else:
-        raise RuntimeError("Generation stopped without a recognized stop condition")
+        raise RuntimeError(
+            "Generation stopped without a recognized stop condition")
 
     return {
         "response": response.strip(),
@@ -127,10 +129,15 @@ def describe_generation(tokenizer, generated_ids, input_length, eos_id) -> dict:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Evaluate OLMo Base on GSM8K dev.")
-    parser.add_argument("--revision", required=True, help="Full Hugging Face commit SHA")
-    parser.add_argument("--limit", type=int, help="Evaluate the first N dev examples")
+    parser = argparse.ArgumentParser(
+        description="Evaluate OLMo Base on GSM8K dev.")
+    parser.add_argument("--revision", required=True,
+                        help="Full Hugging Face commit SHA")
+    parser.add_argument("--limit", type=int,
+                        help="Evaluate the first N dev examples")
     parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--adapter", type=Path,
+                        help="Path to a local LoRA adapter directory",)
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         parser.error("--revision must be a full 40-character commit SHA")
@@ -160,17 +167,34 @@ def main() -> None:
     run_name = "base_dev" if args.limit is None else f"base_dev_smoke_{args.limit}"
     if args.limit is not None and args.batch_size != 1:
         run_name += f"_batch_{args.batch_size}"
-    output_dir = Path("outputs") / run_name
+
+    if args.adapter is None:
+        output_dir = Path("outputs") / run_name
+    else:
+        output_dir = args.adapter.parent / run_name.removeprefix("base_")
+
     output_dir.mkdir(parents=True, exist_ok=True)
     predictions_path = output_dir / "predictions.jsonl"
     report_path = (
         Path("results/base_dev.json")
-        if args.limit is None
+        if args.limit is None and args.adapter is None
         else output_dir / "metrics.json"
     )
 
-    print(f"Evaluating {MODEL_NAME}@{args.revision} on {len(records)} dev examples")
+    print(
+        f"Evaluating {MODEL_NAME}@{args.revision} on {len(records)} dev examples")
     model, tokenizer = load_model(args.revision)
+    if args.adapter is not None:
+        from peft import PeftConfig, PeftModel
+
+        config = PeftConfig.from_pretrained(args.adapter)
+        if (config.base_model_name_or_path, config.revision) != (MODEL_NAME, args.revision):
+            raise ValueError(
+                "Adapter was trained on a different base model or revision")
+
+        model = PeftModel.from_pretrained(
+            model, args.adapter, is_trainable=False
+        ).eval()
     stop_string = StopStringCriteria(tokenizer, [STOP_STRING])
     results = []
     torch.cuda.synchronize()
@@ -179,11 +203,14 @@ def main() -> None:
 
     with predictions_path.open("w", encoding="utf-8", newline="\n") as file:
         for start in range(0, len(records), args.batch_size):
-            batch = records[start : start + args.batch_size]
-            prompts = [build_prompt(row["question"], demonstrations) for row in batch]
-            generations = generate_batch(model, tokenizer, prompts, stop_string)
+            batch = records[start: start + args.batch_size]
+            prompts = [build_prompt(row["question"], demonstrations)
+                       for row in batch]
+            generations = generate_batch(
+                model, tokenizer, prompts, stop_string)
             for record, generation in zip(batch, generations, strict=True):
-                score = score_response(generation["response"], record["answer"])
+                score = score_response(
+                    generation["response"], record["answer"])
                 result = {
                     "id": record["id"],
                     "question": record["question"],
@@ -196,7 +223,8 @@ def main() -> None:
 
             if start == 0:
                 print(f"\n--- First prompt ---\n{prompts[0]}")
-                print(f"\n--- First response ---\n{generations[0]['response']}")
+                print(
+                    f"\n--- First response ---\n{generations[0]['response']}")
             completed = len(results)
             if completed // 10 > start // 10 or completed == len(records) or args.limit is not None:
                 current = summarize(results)
@@ -234,6 +262,8 @@ def main() -> None:
         "peak_allocated_gib": torch.cuda.max_memory_allocated() / 1024**3,
         **summarize(results),
     }
+    if args.adapter is not None:
+        report["adapter"] = str(args.adapter)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_text = json.dumps(report, indent=2, ensure_ascii=False)
     report_path.write_text(report_text + "\n", encoding="utf-8", newline="\n")
