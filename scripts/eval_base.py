@@ -1,3 +1,6 @@
+"""原论文方法：单次 greedy 评估。工程适配：按样本追踪生成终点。
+项目研究改动：固定两条示范作主评估，另测零示范和更长预算。
+"""
 import argparse
 import json
 import re
@@ -14,8 +17,9 @@ from transformers import (
     StoppingCriteriaList,
 )
 
-from gsm8k_eval import score_response, summarize
+from gsm8k_eval import behavior_metrics, score_response, summarize
 from prepare_gsm8k import load_jsonl, sha256_file
+from run_cost import add_cost_argument, wall_metrics
 
 
 MODEL_NAME = "allenai/OLMo-2-0425-1B"
@@ -69,38 +73,56 @@ class TrackStops(StoppingCriteria):
 
 
 @torch.inference_mode()
-def generate_batch(model, tokenizer, prompts: list[str], stop_string) -> list[dict]:
+def generate_batch(
+    model, tokenizer, prompts: list[str], stop_string, *,
+    temperature: float | None = None, max_new_tokens: int = MAX_NEW_TOKENS,
+) -> list[dict]:
     inputs = tokenizer(
         prompts, padding=True, return_tensors="pt", add_special_tokens=False
     ).to(model.device)
     prompt_width = inputs["input_ids"].shape[1]
-    if prompt_width + MAX_NEW_TOKENS > model.config.max_position_embeddings:
+    if prompt_width + max_new_tokens > model.config.max_position_embeddings:
         raise ValueError("Prompt exceeds context budget")
 
     tracker = TrackStops(
         stop_string, model.config.eos_token_id, prompt_width, inputs["input_ids"]
     )
+    sampling_kwargs = {}
+
+    if temperature is not None:
+        if temperature <= 0:
+            raise ValueError("Temperature must be positive")
+
+        sampling_kwargs = {
+            "temperature": temperature,
+            "top_k": 0,
+            "top_p": 1.0,
+        }
     output_ids = model.generate(
         **inputs,
-        max_new_tokens=MAX_NEW_TOKENS,
-        do_sample=False,
+        max_new_tokens=max_new_tokens,
+        do_sample=temperature is not None,
         num_beams=1,
         use_cache=True,
         stopping_criteria=StoppingCriteriaList([tracker]),
         eos_token_id=model.config.eos_token_id,
         pad_token_id=model.config.pad_token_id,
+        **sampling_kwargs,
     )
     continuations = output_ids[:, prompt_width:].tolist()
     lengths = tracker.lengths.tolist()
     input_lengths = inputs["attention_mask"].sum(dim=1).tolist()
     return [
-        describe_generation(tokenizer, ids[: length or len(
-            ids)], input_length, model.config.eos_token_id)
+        describe_generation(
+            tokenizer, ids[:length or len(ids)], input_length,
+            model.config.eos_token_id, max_new_tokens,
+        )
         for ids, length, input_length in zip(continuations, lengths, input_lengths, strict=True)
     ]
 
 
-def describe_generation(tokenizer, generated_ids, input_length, eos_id) -> dict:
+def describe_generation(tokenizer, generated_ids, input_length, eos_id,
+                        max_new_tokens=MAX_NEW_TOKENS) -> dict:
     raw_response = tokenizer.decode(
         generated_ids,
         skip_special_tokens=True,
@@ -113,7 +135,7 @@ def describe_generation(tokenizer, generated_ids, input_length, eos_id) -> dict:
         finish_reason = "next_question"
     elif generated_ids and generated_ids[-1] == eos_id:
         finish_reason = "eos"
-    elif len(generated_ids) == MAX_NEW_TOKENS:
+    elif len(generated_ids) == max_new_tokens:
         finish_reason = "length"
     else:
         raise RuntimeError(
@@ -136,17 +158,33 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int,
                         help="Evaluate the first N dev examples")
     parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--num-shots", type=int, choices=(0, 2), default=2)
+    parser.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
+    add_cost_argument(parser)
     parser.add_argument("--adapter", type=Path,
                         help="Path to a local LoRA adapter directory",)
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         parser.error("--revision must be a full 40-character commit SHA")
-    if args.batch_size < 1:
-        parser.error("--batch-size must be positive")
+    if args.batch_size < 1 or args.max_new_tokens < 1:
+        parser.error("--batch-size and --max-new-tokens must be positive")
     return args
 
 
+def evaluation_name(args: argparse.Namespace) -> str:
+    name = "dev" if args.limit is None else f"dev_smoke_{args.limit}"
+    default_batch = 12 if args.limit is None else 1
+    if args.batch_size != default_batch:
+        name += f"_batch_{args.batch_size}"
+    if args.num_shots == 0:
+        name += "_0shot"
+    if args.max_new_tokens != MAX_NEW_TOKENS:
+        name += f"_tokens_{args.max_new_tokens}"
+    return name
+
+
 def main() -> None:
+    wall_start = time.perf_counter()
     args = parse_args()
     manifest_path = Path("splits/gsm8k-v1.json")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -158,26 +196,25 @@ def main() -> None:
 
     records = load_jsonl(dev_path)
     train_by_id = {row["id"]: row for row in load_jsonl(train_path)}
-    demonstrations = [train_by_id[record_id] for record_id in DEMO_IDS]
+    demo_ids = DEMO_IDS[:args.num_shots]
+    demonstrations = [train_by_id[record_id] for record_id in demo_ids]
     if args.limit is not None:
         if not 1 <= args.limit <= len(records):
             raise ValueError("Invalid evaluation limit")
         records = records[:args.limit]
 
-    run_name = "base_dev" if args.limit is None else f"base_dev_smoke_{args.limit}"
-    if args.limit is not None and args.batch_size != 1:
-        run_name += f"_batch_{args.batch_size}"
+    run_name = evaluation_name(args)
 
     if args.adapter is None:
-        output_dir = Path("outputs") / run_name
+        output_dir = Path("outputs") / f"base_{run_name}"
     else:
-        output_dir = args.adapter.parent / run_name.removeprefix("base_")
+        output_dir = args.adapter.parent / run_name
 
     output_dir.mkdir(parents=True, exist_ok=True)
     predictions_path = output_dir / "predictions.jsonl"
     report_path = (
-        Path("results/base_dev.json")
-        if args.limit is None and args.adapter is None
+        Path(f"results/base_{run_name}.json")
+        if args.limit is None and args.adapter is None and args.batch_size == 12
         else output_dir / "metrics.json"
     )
 
@@ -207,7 +244,7 @@ def main() -> None:
             prompts = [build_prompt(row["question"], demonstrations)
                        for row in batch]
             generations = generate_batch(
-                model, tokenizer, prompts, stop_string)
+                model, tokenizer, prompts, stop_string, max_new_tokens=args.max_new_tokens)
             for record, generation in zip(batch, generations, strict=True):
                 score = score_response(
                     generation["response"], record["answer"])
@@ -244,9 +281,10 @@ def main() -> None:
         "split_version": manifest["split_version"],
         "train_sha256": manifest["train_sha256"],
         "dev_sha256": manifest["dev_sha256"],
-        "prompt_version": PROMPT_VERSION,
-        "demo_ids": list(DEMO_IDS),
-        "max_new_tokens": MAX_NEW_TOKENS,
+        "prompt_version": PROMPT_VERSION if demo_ids else "gsm8k-0shot-v1",
+        "demo_ids": list(demo_ids),
+        "num_shots": args.num_shots,
+        "max_new_tokens": args.max_new_tokens,
         "do_sample": False,
         "num_beams": 1,
         "stop_string": STOP_STRING,
@@ -261,9 +299,13 @@ def main() -> None:
         "generated_tokens": sum(row["output_tokens"] for row in results),
         "peak_allocated_gib": torch.cuda.max_memory_allocated() / 1024**3,
         **summarize(results),
+        **behavior_metrics(results),
     }
     if args.adapter is not None:
         report["adapter"] = str(args.adapter)
+        report["adapter_sha256"] = sha256_file(args.adapter / "adapter_model.safetensors")
+    report["generated_tokens_per_second"] = report["generated_tokens"] / elapsed
+    report.update(wall_metrics(wall_start, args.hourly_rate))
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_text = json.dumps(report, indent=2, ensure_ascii=False)
     report_path.write_text(report_text + "\n", encoding="utf-8", newline="\n")

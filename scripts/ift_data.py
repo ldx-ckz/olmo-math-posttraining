@@ -1,3 +1,6 @@
+"""原论文方法：RFT 作者的训练实现屏蔽提示，GSM8K 生成器也研究了全序列监督。
+工程适配：右补齐并监督 EOS。项目研究改动：I2/I3 改写回答，I4 扩大监督范围。
+"""
 import re
 
 import torch
@@ -89,9 +92,9 @@ class IFTDataset(torch.utils.data.Dataset):
 
 
 def collate_batch(examples: list[dict], pad_token_id: int) -> dict:
-    input_ids = pad_sequence([exmaple["input_ids"] for exmaple in examples],
+    input_ids = pad_sequence([example["input_ids"] for example in examples],
                              batch_first=True, padding_value=pad_token_id)
-    labels = pad_sequence([exmaple["labels"] for exmaple in examples],
+    labels = pad_sequence([example["labels"] for example in examples],
                           batch_first=True, padding_value=IGNORE_INDEX)
     lengths = torch.tensor([len(example["input_ids"]) for example in examples],
                            dtype=torch.long)

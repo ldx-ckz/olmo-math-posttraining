@@ -1,3 +1,6 @@
+"""原论文方法：沿用 GSM8K 的题目、答案和计算标注。工程适配：固定来源并校验哈希。
+项目研究改动：从官方训练集按规范化题面划分开发集，官方测试集留到最后。
+"""
 import argparse
 import hashlib
 import json
