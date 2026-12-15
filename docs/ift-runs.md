@@ -120,3 +120,29 @@ python scripts/rollout_rft.py --adapter "$adapter" --output-dir outputs/rft_pilo
 ```
 
 用 `metrics.json` 的 `prefixes` 比较 4、8、16、32 条候选的题目覆盖、去重后的推理路径数和生成 token 预算。若选择较小的 G，须在每题的前 G 条候选上重新筛选。
+
+<a id="matched-stage2"></a>
+
+## 第七课 · I5/I6 对照
+
+在本地运行 `scripts/check_stage2.py`，沿用前面的 PowerShell 与缓存设置。检查同题配对、异常候选拒绝、固定种子重现和有效标签计数。若短测未选出任何回答，数据准备脚本会主动报错。
+
+完整训练集 rollout 完成后，在云端 Bash 从仓库根目录执行。以下学习率和训练配置用于预实验。
+
+```bash
+set -euo pipefail
+rev=a1847dff35000b4271fa70afc5db10fd29fedbdf
+adapter=$(python -c 'import json; print(json.load(open("outputs/i1-selection.json"))["selected"]["adapter"])')
+python scripts/prepare_stage2.py --rollout-dir outputs/rft_full --output-dir outputs/stage2 --seed 42
+cat outputs/stage2/metrics.json
+for variant in I5 I6; do
+    run="outputs/${variant}_seed42"
+    python scripts/train_ift.py --variant "$variant" --init-adapter "$adapter" \
+        --stage2-dir outputs/stage2 --output-dir "$run" --epochs 1 --seed 42 \
+        --micro-batch-size 4 --grad-accum 4 --learning-rate 1e-4 \
+        --scheduler cosine --warmup-ratio 0.03
+    python scripts/eval_base.py --revision "$rev" --adapter "$run/adapter" --batch-size 12
+done
+```
+
+在训练报告中核对两组的 `init_adapter_sha256` 与 `stage2_pair_sha256` 一致，实际监督 token 与数据报告相符。预算差距以 1% 以内为预实验目标，同时记录实际差距和两组更新数。将 I5、I6 与同一 I1 的固定 dev 评估配对比较。
