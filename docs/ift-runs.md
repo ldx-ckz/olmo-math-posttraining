@@ -93,3 +93,30 @@ done
 ```
 
 多种子时每个参数可接多个目录，如 `--i1 path42 path43 path44`，对应提供 I2–I4 的目录，按报告里的种子配对。报告包含各组训练与评估明细、每个种子的配对区间和跨种子均值、样本标准差。`--billed-cost-cny` 记录整批账单金额，同一账单只归集一次。核算实验总开支时，预实验及额外训练轮次按每条完整轨迹的最终报告计一次，另加各次评估，避免累加中间轮的累计时间。
+
+<a id="rft-rollout"></a>
+
+## 第六课 · RFT 采样与筛选
+
+[筛选实现](../scripts/rollout_rft.py)沿用 RFT 的最终答案核验、有序方程序列去重和编辑距离择优。单卡分批生成，用受限算术解析器核验标注。项目将最终答案的 0/1 奖励与入选条件分开记录，达到长度上限的回答仍参与奖励统计，筛选时排除。正式实验使用完整 I1 的训练集输出构建 I6 训练数据，具体对照见[实验协议](experiment-protocol.md)。
+
+### Windows PowerShell · CPU 与本地 GPU 验收
+
+沿用前文环境。先运行 CPU 用例，确认方程序列去重、同键代表替换、失败分类和分批编号。通过后，用已有 I1 短训 adapter 验证实际生成。重跑时更换输出目录。
+
+```powershell
+& $python -B scripts/check_rollout.py
+if ($LASTEXITCODE -ne 0) { throw 'Rollout checks failed' }
+& $python -B scripts/rollout_rft.py --adapter outputs/ift_i1_smoke/adapter --output-dir outputs/rft_rollout_check --limit 4 --group-size 4 --sample-batch-size 2 --temperature 0.7 --seed 42
+```
+
+在 `candidates.jsonl` 中检查 4 道题各有 4 条候选，每题的编号为 0 到 3。候选生成 token 之和应等于 `metrics.json` 的 `rollout_tokens`。核对 `selected.jsonl` 的记录都能按题目 ID 和采样编号追到通过筛选的候选。短训模型允许没有候选入选，正例筛选由 CPU 用例覆盖。
+
+### 云端 Bash · 正式 I1 的采样预实验
+
+```bash
+adapter=$(python -c 'import json; print(json.load(open("outputs/i1-selection.json"))["selected"]["adapter"])')
+python scripts/rollout_rft.py --adapter "$adapter" --output-dir outputs/rft_pilot --limit 64 --group-size 32 --sample-batch-size 4 --temperature 0.7 --seed 42
+```
+
+用 `metrics.json` 的 `prefixes` 比较 4、8、16、32 条候选的题目覆盖、去重后的推理路径数和生成 token 预算。若选择较小的 G，须在每题的前 G 条候选上重新筛选。
