@@ -12,7 +12,7 @@ from peft import LoraConfig, TaskType, get_peft_model
 from torch.utils.data import DataLoader
 
 from eval_base import MODEL_NAME, load_model
-from ift_data import IFTDataset, collate_batch, compute_sft_loss, count_tokens
+from ift_data import IFTDataset, collate_batch, compute_sft_loss, count_tokens, IFT_VARIANTS
 from prepare_gsm8k import load_jsonl, sha256_file
 
 
@@ -29,7 +29,8 @@ MAX_GRAD_NORM = 1.0
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Train the I1 LoRA SFT baseline.")
+        description="Train one IFT supervision variant with LoRA.")
+    parser.add_argument("--variant", choices=IFT_VARIANTS, default="I1")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int,
                         help="Use the first N train examples.")
@@ -175,7 +176,7 @@ def main() -> None:
     torch.manual_seed(args.seed)
     model, tokenizer, trainable = build_lora_model()
 
-    dataset = IFTDataset(records, tokenizer, variant="I1")
+    dataset = IFTDataset(records, tokenizer, variant=args.variant)
     loader = DataLoader(
         dataset,
         batch_size=1,
@@ -195,7 +196,7 @@ def main() -> None:
     )
 
     report = {
-        "condition": "I1",
+        "condition": args.variant,
         "model": MODEL_NAME,
         "revision": MODEL_REVISION,
         "split_version": manifest["split_version"],
