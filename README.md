@@ -49,4 +49,4 @@ $modelRevision = 'a1847dff35000b4271fa70afc5db10fd29fedbdf'
 
 ## IFT 实验与课程
 
-按[单卡训练与评估指南](docs/ift-runs.md)选择 I1 checkpoint、运行 I1–I4 配对对照和两套提示评估。方法来源与口径见[实验协议](docs/experiment-protocol.md)。第六课的运行命令与验收标准见 [RFT 采样与筛选](docs/ift-runs.md#rft-rollout)，算法见 [rollout_rft.py](scripts/rollout_rft.py)。
+分组、选点规则和评估口径见[实验协议](docs/experiment-protocol.md)。代码入口包括 [IFT 训练](scripts/train_ift.py)、[I1 选点](scripts/select_i1.py)、[RFT 采样与筛选](scripts/rollout_rft.py)和 [I5/I6 配对数据准备](scripts/prepare_stage2.py)。
