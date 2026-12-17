@@ -27,7 +27,7 @@ def response_mask(ids, prompt_len, response_len):
 
 
 def token_logps(logits, ids, temperature=1.0):
-    if temperature < -0:
+    if temperature <= 0:
         raise ValueError("Expected positive temperature")
 
     scores = logits[:, :-1].float()/temperature
