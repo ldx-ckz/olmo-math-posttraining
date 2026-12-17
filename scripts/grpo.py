@@ -61,3 +61,39 @@ def grpo_policy_loss(current, old, advantages, mask, eps=0.2):
     loss = -(objective.sum(dim=1)/lengths).mean()
 
     return loss, ratio.detach()
+
+
+def grpo_loss(current, old, reference, advantages, mask, beta, eps=0.2):
+    if reference.shape != current.shape or beta < 0:
+        raise ValueError("Invalid reference shape or beta")
+
+    policy, ratio = grpo_policy_loss(current, old, advantages, mask, eps)
+
+    d = (reference.detach().float()-current.float()).masked_fill(~mask, 0)
+    per_token_kl = torch.expm1(d)-d
+
+    kl = (per_token_kl.sum(1)/mask.sum(1)).mean()
+
+    return policy+beta*kl, kl.detach(), ratio
+
+
+@torch.no_grad()
+def policy_entropy(logits, mask, temperature=1.0):
+    if temperature <= 0 or logits[:, :-1].shape[:2] != mask.shape:
+        raise ValueError("Invalid temperature or mask shape")
+    rows, cols = mask.nonzero(as_tuple=True)
+    if rows.numel() == 0:
+        raise ValueError("Empty response mask")
+
+    total = logits.new_zeros(
+        (), dtype=torch.float32
+    )
+    for i in range(0, rows.numel(), 64):
+        scores = logits[
+            rows[i:i+64],
+            cols[i:i+64]
+        ].float()/temperature
+        logp = scores.log_softmax(-1)
+        total -= (logp.exp()*logp).sum()
+
+    return total/rows.numel()
