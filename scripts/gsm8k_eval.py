@@ -1,6 +1,3 @@
-"""原论文方法：最终答案判分。工程适配：Decimal 数值比较。
-项目研究改动：唯一末行答案格式，同时报告格式、截断和计算标注行为。
-"""
 import re
 from decimal import Decimal
 from statistics import mean
@@ -9,7 +6,6 @@ from prepare_gsm8k import GOLD_NUMBER_PATTERN
 
 
 def behavior_metrics(results: list[dict]) -> dict:
-    # 只衡量输出形式。标注出现和算式正确是两个不同的指标。
     annotated = sum(bool(re.search(r"<<[^<>\n]+>>", r["response"])) for r in results)
     truncated = [r for r in results if r["finish_reason"] == "length"]
     return {

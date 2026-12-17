@@ -1,6 +1,3 @@
-"""原论文方法：RFT 作者使用最后一轮。工程适配：复用逐轮 adapter 和离线报告。
-项目研究改动：按固定 2-shot dev 正确率选择 I1，平局选较早轮次，再按路径排序。
-"""
 import argparse
 import json
 from pathlib import Path

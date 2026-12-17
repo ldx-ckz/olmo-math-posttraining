@@ -1,8 +1,3 @@
-"""原论文方法：筛选正确且具有不同计算路径的自产解答。
-工程适配：复用 IFT 编码和答案核验，按实际监督 token 计数。
-项目研究改动：为自产解答配同题人工解答，补齐较小的监督预算。
-"""
-
 import argparse
 import json
 import random

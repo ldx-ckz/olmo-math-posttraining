@@ -1,6 +1,3 @@
-"""原论文方法：单次 greedy 评估。工程适配：按样本追踪生成终点。
-项目研究改动：固定两条示范作主评估，另测零示范和更长预算。
-"""
 import argparse
 import json
 import re

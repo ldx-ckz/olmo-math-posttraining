@@ -1,6 +1,3 @@
-"""原论文方法：逐题单次正确率。工程适配：复用逐题预测，离线重采样。
-项目研究改动：以 I1 为配对对照，分别估计题目与随机种子带来的波动。
-"""
 import argparse
 import json
 import math
@@ -55,7 +52,6 @@ def paired_accuracy(base: list[dict], variant: list[dict]) -> dict:
 
 
 def paired_interval(paired: dict, n: int, repeats: int, seed: int) -> tuple[float, float]:
-    # 按题目有放回抽 n 次。每题的正确性差只可能是 +1、-1、0。
     gained, lost = paired["gained"], paired["lost"]
     rng = random.Random(seed)
     draws = []
@@ -87,7 +83,6 @@ def load_run(run_dir: Path, eval_dir_name: str, condition: str) -> dict:
         raise ValueError(f"{run_dir}: expected condition {condition}")
     if evaluation["split"] != "dev" or not evaluation.get("adapter"):
         raise ValueError(f"{run_dir}: expected an adapter evaluation on dev")
-    # 第四、五课历史报告的固定设置。
     train.setdefault("scheduler", "constant")
     train.setdefault("warmup_ratio", 0.0)
     train.setdefault("planned_epochs", train["epochs"])
@@ -95,7 +90,6 @@ def load_run(run_dir: Path, eval_dir_name: str, condition: str) -> dict:
     train.setdefault("lora_initialization", "peft_default_kaiming_uniform_A_zero_B")
     digest = train.get("adapter_sha256")
     if digest is None and evaluation.get("adapter_sha256") is not None:
-        # 用新版评估器重评旧 adapter 时，只能核对当前文件，不能回填历史训练报告。
         digest = sha256_file(run_dir / "adapter/adapter_model.safetensors")
     if digest != evaluation.get("adapter_sha256"):
         raise ValueError(f"{run_dir}: adapter fingerprint mismatch")

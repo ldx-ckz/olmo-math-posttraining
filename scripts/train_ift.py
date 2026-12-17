@@ -1,7 +1,3 @@
-"""原论文方法：冻结基座，用 LoRA 学习低秩更新。
-工程适配：PEFT 初始化、BF16、按有效 token 累积和单卡激活重算。
-项目研究改动：七类投影，I1–I4 共用优化方案，I5/I6 从同一 I1 分叉。
-"""
 import argparse
 import json
 import math
@@ -113,7 +109,7 @@ def build_lora_model(gradient_checkpointing: bool = True, init_adapter: Path | N
         r=8,
         lora_alpha=16,
         lora_dropout=0.0,
-        init_lora_weights=True,  # PEFT 0.18 线性层 A 为 Kaiming uniform，B 为零。
+        init_lora_weights=True,
         target_modules=TARGET_MODULES,
         bias="none",
     )
@@ -179,7 +175,6 @@ def backward_window(model, batches: tuple[dict, ...]):
 
 
 def lr_multiplier(step: int, total: int, warmup: int, schedule: str) -> float:
-    # step 是已完成的更新数。首个预热步也有非零学习率。
     if step < warmup:
         return (step + 1) / warmup
     if schedule == "constant":

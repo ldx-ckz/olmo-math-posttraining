@@ -1,4 +1,3 @@
-"""原论文方法无计费公式。工程适配按单卡计时，项目研究改动为记录各阶段估算费用。"""
 import argparse
 import math
 import time
