@@ -11,7 +11,7 @@ from grpo import (
 from grpo_reference import reference_logps
 
 
-def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2):
+def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2, *, advantages=None):
     g, width = ids.shape
     p = width-old.size(1)
 
@@ -23,9 +23,10 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
     full_mask = response_mask(ids, torch.full_like(lengths, p), lengths)
     mask = full_mask[:, p-1:]
 
-    advantages = group_advantages(
-        rewards[None, :]
-    )[0]
+    if advantages is None:
+        advantages = group_advantages(
+            rewards[None, :]
+        )[0]
 
     ref = reference_logps(model, ids, attention, temperature)[:, p-1:]
     logits = model(input_ids=ids, attention_mask=attention,

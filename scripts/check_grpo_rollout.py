@@ -7,67 +7,20 @@ from transformers import (
     Olmo2Config,
     Olmo2ForCausalLM,
     StopStringCriteria,
-    StoppingCriteriaList,
 )
 
 from eval_base import (
     STOP_STRING,
-    TrackStops,
     build_prompt,
     describe_generation,
 )
 
 from grpo import response_mask, token_logps
+from grpo_rollout import sample_group
 
 from rollout_rft import compute_reward, load_rollout_model
 
 from train_ift import load_train_split
-
-
-@torch.no_grad()
-def sample_group(model, prompt, stop, temperature, limit, g=2):
-    model.eval()
-
-    x = prompt.repeat(g, 1)
-
-    p = x.size(1)
-    eos = model.config.eos_token_id
-    tracker = TrackStops(stop, eos, p, x)
-
-    out = model.generate(
-        input_ids=x,
-        attention_mask=torch.ones_like(x),
-        do_sample=True,
-        temperature=temperature,
-        top_k=0,
-        top_p=1.0,
-        num_beams=1,
-        max_new_tokens=limit,
-        use_cache=True,
-        eos_token_id=eos,
-        pad_token_id=model.config.pad_token_id,
-        stopping_criteria=StoppingCriteriaList([tracker]),
-        return_dict_in_generate=True,
-        output_scores=True,
-    )
-
-    ids = out.sequences
-
-    y = ids[:, p:]
-    assert len(out.scores) == y.size(1)
-    lengths = tracker.lengths.masked_fill(
-        tracker.lengths == 0,
-        y.size(1)
-    )
-
-    old = torch.stack([
-        scores.float()
-        .log_softmax(-1)
-        .gather(1, y[:, t:t+1])
-        .squeeze(1)
-        for t, scores in enumerate(out.scores)
-    ], dim=1)
-    return ids, lengths, old
 
 
 @torch.no_grad()
@@ -152,7 +105,6 @@ def main():
 
     torch.manual_seed(42)
 
-    # CPU 微型模型验收
     if root is None:
         model = Olmo2ForCausalLM(
             Olmo2Config(
@@ -173,7 +125,6 @@ def main():
             [1, 4, 7],
         ])
 
-        # 人为让第一条回答提前结束
         def stop(ids, scores):
             return torch.tensor([
                 ids.size(1) == 5,
@@ -193,7 +144,6 @@ def main():
 
         return
 
-    # 真实 I1 模型验收
     selected = json.loads(
         (root / "outputs/i1-selection.json")
         .read_text(encoding="utf-8")

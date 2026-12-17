@@ -1,0 +1,225 @@
+import json
+
+from itertools import batched
+from pathlib import Path
+
+import torch
+
+from eval_base import (
+    MAX_NEW_TOKENS,
+    build_prompt,
+    describe_generation,
+)
+
+from grpo import group_advantages
+from grpo_reference import freeze_reference
+from grpo_rollout import sample_group
+from grpo_step import group_objective
+
+from prepare_gsm8k import sha256_file
+
+from rollout_rft import (
+    classify_group,
+    compute_reward,
+)
+
+from train_ift import build_lora_model
+
+
+I1_SHA = (
+    "c727ea9d5a44e39d6e99c4205afc4b6f"
+    "a7b90b67080ab1e439d660ca4cf386b6"
+)
+
+
+def load_actor(root):
+    selection = Path(root) / "outputs/i1-selection.json"
+
+    selected = json.loads(
+        selection.read_text(encoding="utf-8")
+    )["selected"]
+
+    adapter = Path(root) / selected["adapter"]
+
+    digest = sha256_file(
+        adapter / "adapter_model.safetensors"
+    )
+
+    if digest != I1_SHA or digest != selected["adapter_sha256"]:
+        raise ValueError("I1 SHA-256 mismatch")
+
+    model, tok, params = build_lora_model(
+        init_adapter=adapter,
+    )
+
+    freeze_reference(model)
+
+    return model, tok, params
+
+
+def rollout(
+    model,
+    tok,
+    stop,
+    row,
+    g,
+    micro,
+    temperature,
+    limit=MAX_NEW_TOKENS,
+):
+    text = build_prompt(
+        row["question"],
+        [],
+    )
+
+    prompt = tok(
+        text,
+        add_special_tokens=False,
+        return_tensors="pt",
+    ).input_ids.to(model.device)
+
+    p = prompt.size(1)
+
+    if p + limit > model.config.max_position_embeddings:
+        raise ValueError("Context limit exceeded")
+
+    chunks = []
+    rewards = []
+    truncated = 0
+
+    for start in range(0, g, micro):
+        size = min(micro, g - start)
+
+        ids, lengths, old = sample_group(
+            model,
+            prompt,
+            stop,
+            temperature,
+            limit,
+            size,
+        )
+
+        chunks.append(
+            (ids, lengths, old)
+        )
+
+        for tokens, n in zip(
+            ids[:, p:].tolist(),
+            lengths.tolist(),
+            strict=True,
+        ):
+            gen = describe_generation(
+                tok,
+                tokens[:n],
+                p,
+                model.config.eos_token_id,
+                limit,
+            )
+
+            reward = compute_reward(
+                gen["response"],
+                row["answer"],
+            )["reward"]
+
+            rewards.append(reward)
+
+            truncated += int(
+                gen["finish_reason"] == "length"
+            )
+
+    info = {
+        "id": row["id"],
+        "kind": classify_group(rewards),
+        "rewards": rewards,
+        "tokens": sum(
+            int(chunk[1].sum())
+            for chunk in chunks
+        ),
+        "truncated": truncated,
+    }
+
+    return (
+        chunks,
+        torch.tensor(rewards, device=model.device),
+        info,
+    )
+
+
+def update_window(model, optimizer, window, temperature, beta):
+    model.train()
+
+    optimizer.zero_grad(set_to_none=True)
+
+    samples = sum(len(rewards) for _, rewards, _ in window)
+    tokens = sum(info["tokens"] for _, _, info in window)
+
+    metrics = {
+        "loss": 0.,
+        "kl": 0.,
+        "entropy": 0.,
+        "ratio_error": 0.
+    }
+    for chunks, rewards, _ in window:
+        advantages = group_advantages(rewards[None, :])[0]
+        start = 0
+        for ids, lengths, old in chunks:
+            n = ids.size(0)
+            part = slice(start, start+n)
+            loss, stats = group_objective(
+                model,
+                ids,
+                lengths,
+                old,
+                rewards[part],
+                temperature,
+                beta,
+                advantages=advantages[part],
+            )
+            weight = n/samples
+            (loss*weight).backward()
+            metrics["loss"] += stats["loss"]*weight
+            metrics["kl"] += stats["kl"]*weight
+            metrics["entropy"] += (stats["entropy"]*stats["tokens"]/tokens)
+            metrics["ratio_error"] = max(
+                metrics["ratio_error"], stats["ratio_error"])
+            start += n
+
+    params = [p for p in model.parameters()
+              if p.requires_grad]
+    norm = torch.nn.utils.clip_grad_norm_(
+        params, 1.0, error_if_nonfinite=True
+    )
+    optimizer.step()
+
+    return {
+        **metrics,
+        "grad_norm": norm.item(),
+        "tokens": tokens,
+        "groups": [info for _, _, info in window]
+    }
+
+
+def train_windows(
+    model,
+    optimizer,
+    groups,
+    accum,
+    temperature,
+    beta,
+):
+    for step, window in enumerate(
+        batched(groups, accum),
+        1,
+    ):
+        stats = update_window(
+            model,
+            optimizer,
+            window,
+            temperature,
+            beta,
+        )
+
+        yield {
+            "step": step,
+            **stats,
+        }
