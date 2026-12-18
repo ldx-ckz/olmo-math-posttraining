@@ -38,7 +38,8 @@ def token_logps(logits, ids, temperature=1.0):
     return scores.log_softmax(-1).gather(-1, targets).squeeze(-1)
 
 
-def grpo_policy_loss(current, old, advantages, mask, eps=0.2, *, fixed_length=None):
+def grpo_policy_loss(current, old, advantages, mask, eps=0.2,
+                     *, fixed_length=None, eps_high=None, token_mean=False):
 
     if current.shape != old.shape or current.shape != mask.shape:
         raise ValueError("Inconsistent token shapes")
@@ -57,10 +58,17 @@ def grpo_policy_loss(current, old, advantages, mask, eps=0.2, *, fixed_length=No
 
     a = advantages.detach()[:, None]
     raw = ratio*a
-    clipped = ratio.clamp(1-eps, 1+eps)*a
+    high = eps if eps_high is None else eps_high
+    clipped = ratio.clamp(1-eps, 1+high)*a
     objective = torch.minimum(raw, clipped).masked_fill(~mask, 0)
 
-    if fixed_length is not None:
+    if token_mean and fixed_length is not None:
+        raise ValueError("Conflicting loss denominators")
+
+    if token_mean:
+        loss = -objective.sum()/lengths.sum()
+
+    elif fixed_length is not None:
         if fixed_length < 1 or (lengths > fixed_length).any():
             raise ValueError("Invalid fixed response length")
         loss = -objective.sum()/(current.size(0)*fixed_length)
@@ -70,12 +78,14 @@ def grpo_policy_loss(current, old, advantages, mask, eps=0.2, *, fixed_length=No
     return loss, ratio.detach()
 
 
-def grpo_loss(current, old, reference, advantages, mask, beta, eps=0.2, *, fixed_length=None):
+def grpo_loss(current, old, reference, advantages, mask, beta, eps=0.2,
+              *, fixed_length=None, eps_high=None, token_mean=False):
     if reference.shape != current.shape or beta < 0:
         raise ValueError("Invalid reference shape or beta")
 
     policy, ratio = grpo_policy_loss(
-        current, old, advantages, mask, eps, fixed_length=fixed_length)
+        current, old, advantages, mask, eps, fixed_length=fixed_length,
+        eps_high=eps_high, token_mean=token_mean)
 
     d = (reference.detach().float()-current.float()).masked_fill(~mask, 0)
     per_token_kl = torch.expm1(d)-d

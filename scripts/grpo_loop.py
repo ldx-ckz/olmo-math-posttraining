@@ -146,7 +146,11 @@ def rollout(
 
 
 def update_window(model, optimizer, window, temperature, beta,
-                  *, scale_std=True, fixed_length=None):
+                  *, scale_std=True, fixed_length=None, dapo=False):
+    if dapo and (beta != 0 or not scale_std or fixed_length is not None):
+        raise ValueError(
+            "R4 requires beta=0, standardized rewards and token mean"
+        )
     model.train()
 
     optimizer.zero_grad(set_to_none=True)
@@ -158,6 +162,7 @@ def update_window(model, optimizer, window, temperature, beta,
         "loss": 0.,
         "kl": 0.,
         "entropy": 0.,
+        "clip_hits": 0,
         "ratio_error": 0.
     }
     for chunks, rewards, _ in window:
@@ -175,13 +180,15 @@ def update_window(model, optimizer, window, temperature, beta,
                 temperature,
                 beta,
                 advantages=advantages[part],
-                fixed_length=fixed_length
+                fixed_length=fixed_length,
+                dapo=dapo,
             )
-            weight = n/samples
+            weight = stats["tokens"]/tokens if dapo else n/samples
             (loss*weight).backward()
             metrics["loss"] += stats["loss"]*weight
-            metrics["kl"] += stats["kl"]*weight
+            metrics["kl"] += stats["kl"]*n/samples
             metrics["entropy"] += (stats["entropy"]*stats["tokens"]/tokens)
+            metrics["clip_hits"] += stats["clip_hits"]
             metrics["ratio_error"] = max(
                 metrics["ratio_error"], stats["ratio_error"])
             start += n
@@ -210,7 +217,8 @@ def train_windows(
     beta,
     *,
     scale_std=True,
-    fixed_length=None
+    fixed_length=None,
+    dapo=False
 ):
     for step, window in enumerate(
         batched(groups, accum),
@@ -223,7 +231,8 @@ def train_windows(
             temperature,
             beta,
             scale_std=scale_std,
-            fixed_length=fixed_length
+            fixed_length=fixed_length,
+            dapo=dapo
         )
 
         yield {

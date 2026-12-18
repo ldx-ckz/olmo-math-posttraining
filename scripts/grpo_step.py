@@ -10,9 +10,11 @@ from grpo import (
 
 from grpo_reference import reference_logps
 
+DAPO_HIGH = 0.28
+
 
 def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2,
-                    *, advantages=None, fixed_length=None, scale_std=True):
+                    *, advantages=None, fixed_length=None, scale_std=True, dapo=False):
     g, width = ids.shape
     p = width-old.size(1)
 
@@ -33,11 +35,19 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
     logits = model(input_ids=ids, attention_mask=attention,
                    use_cache=False).logits
     current = token_logps(logits, ids, temperature)[:, p-1:]
-
+    high = DAPO_HIGH if dapo else eps
     loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask,
-                                beta, eps, fixed_length=fixed_length)
+                                beta, eps, fixed_length=fixed_length,
+                                eps_high=high, token_mean=dapo)
+
+    a = advantages[:, None]
+    hits = (
+        ((a > 0) & (ratio > 1+high))
+        | ((a < 0) & (ratio < 1-eps))
+    )
 
     stats = {
+        "clip_hits": (hits & mask).sum().item(),
         "tokens": lengths.sum().item(),
         "reward": rewards.float().mean().item(),
         "entropy": policy_entropy(
