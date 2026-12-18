@@ -110,7 +110,7 @@ def main():
     parser.add_argument(
         "--beta",
         type=float,
-        default=0.04,
+        default=None,
     )
 
     parser.add_argument(
@@ -131,9 +131,30 @@ def main():
         default=0,
     )
 
+    parser.add_argument(
+        "--condition",
+        choices=("R2", "R3"),
+        default="R2",
+    )
+
     add_cost_argument(parser)
 
     a = parser.parse_args()
+
+    scale_std = a.condition == "R2"
+
+    fixed_length = (
+        MAX_NEW_TOKENS
+        if a.condition == "R3"
+        else None
+    )
+
+    if a.beta is None:
+        a.beta = (
+            0.04
+            if a.condition == "R2"
+            else 0.0
+        )
 
     if (
         a.g < 2
@@ -191,6 +212,8 @@ def main():
         a.accum,
         a.temperature,
         a.beta,
+        scale_std=scale_std,
+        fixed_length=fixed_length,
     )
 
     counts = Counter()
@@ -281,7 +304,9 @@ def main():
     n = counts.total()
 
     report = {
-        "condition": "R2",
+        "condition": a.condition,
+        "scale_std": scale_std,
+        "fixed_length": fixed_length,
         "model": MODEL_NAME,
         "revision": MODEL_REVISION,
         "split_version": manifest["split_version"],

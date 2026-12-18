@@ -11,7 +11,8 @@ from grpo import (
 from grpo_reference import reference_logps
 
 
-def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2, *, advantages=None):
+def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2,
+                    *, advantages=None, fixed_length=None, scale_std=True):
     g, width = ids.shape
     p = width-old.size(1)
 
@@ -25,7 +26,7 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
 
     if advantages is None:
         advantages = group_advantages(
-            rewards[None, :]
+            rewards[None, :], scale_std=scale_std
         )[0]
 
     ref = reference_logps(model, ids, attention, temperature)[:, p-1:]
@@ -33,7 +34,8 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
                    use_cache=False).logits
     current = token_logps(logits, ids, temperature)[:, p-1:]
 
-    loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask, beta, eps)
+    loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask,
+                                beta, eps, fixed_length=fixed_length)
 
     stats = {
         "tokens": lengths.sum().item(),

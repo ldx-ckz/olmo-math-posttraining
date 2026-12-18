@@ -145,7 +145,8 @@ def rollout(
     )
 
 
-def update_window(model, optimizer, window, temperature, beta):
+def update_window(model, optimizer, window, temperature, beta,
+                  *, scale_std=True, fixed_length=None):
     model.train()
 
     optimizer.zero_grad(set_to_none=True)
@@ -160,7 +161,7 @@ def update_window(model, optimizer, window, temperature, beta):
         "ratio_error": 0.
     }
     for chunks, rewards, _ in window:
-        advantages = group_advantages(rewards[None, :])[0]
+        advantages = group_advantages(rewards[None, :], scale_std=scale_std)[0]
         start = 0
         for ids, lengths, old in chunks:
             n = ids.size(0)
@@ -174,6 +175,7 @@ def update_window(model, optimizer, window, temperature, beta):
                 temperature,
                 beta,
                 advantages=advantages[part],
+                fixed_length=fixed_length
             )
             weight = n/samples
             (loss*weight).backward()
@@ -206,6 +208,9 @@ def train_windows(
     accum,
     temperature,
     beta,
+    *,
+    scale_std=True,
+    fixed_length=None
 ):
     for step, window in enumerate(
         batched(groups, accum),
@@ -217,6 +222,8 @@ def train_windows(
             window,
             temperature,
             beta,
+            scale_std=scale_std,
+            fixed_length=fixed_length
         )
 
         yield {
