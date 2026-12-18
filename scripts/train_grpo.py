@@ -37,6 +37,8 @@ from train_ift import (
     load_train_split,
 )
 
+from grpo_step import DAPO_HIGH
+
 
 def budgeted(groups, budget):
     total = 0
@@ -46,6 +48,37 @@ def budgeted(groups, budget):
 
         if total >= budget:
             return
+
+
+def select_groups(groups, budget, dynamic, counts, log):
+    # 按所有候选的实际生成 token 计费，再筛选正确与错误回答并存的题组。
+    for group in budgeted(groups, budget):
+        info = group[2]
+        keep = (
+            not dynamic
+            or info["kind"] == "mixed"
+        )
+
+        counts["questions"] += 1
+
+        counts[info["kind"]] += 1
+
+        counts["tokens"] += info["tokens"]
+
+        counts["correct"] += sum(
+            info["rewards"]
+        )
+
+        counts["truncated"] += info["truncated"]
+
+        log.write(
+            json.dumps(
+                dict(info, kept=keep)
+            ) + "\n"
+        )
+
+        if keep:
+            yield group
 
 
 def save_actor(model, path):
@@ -133,7 +166,7 @@ def main():
 
     parser.add_argument(
         "--condition",
-        choices=("R2", "R3"),
+        choices=("R2", "R3", "R4"),
         default="R2",
     )
 
@@ -141,20 +174,16 @@ def main():
 
     a = parser.parse_args()
 
-    scale_std = a.condition == "R2"
+    dapo = a.condition == "R4"
+    scale_std = a.condition != "R3"
 
-    fixed_length = (
-        MAX_NEW_TOKENS
-        if a.condition == "R3"
-        else None
-    )
+    if dapo and a.beta not in (None, 0.0):
+        parser.error("R4 requires --beta 0")
+
+    fixed_length = (MAX_NEW_TOKENS if a.condition == "R3" else None)
 
     if a.beta is None:
-        a.beta = (
-            0.04
-            if a.condition == "R2"
-            else 0.0
-        )
+        a.beta = (0.04 if a.condition == "R2" else 0.0)
 
     if (
         a.g < 2
@@ -205,22 +234,12 @@ def main():
         for row in rows
     )
 
-    stream = train_windows(
-        model,
-        optimizer,
-        budgeted(groups, a.budget),
-        a.accum,
-        a.temperature,
-        a.beta,
-        scale_std=scale_std,
-        fixed_length=fixed_length,
-    )
-
     counts = Counter()
 
-    tokens = 0
-    correct = 0
-    truncated = 0
+    step = 0
+    used_tokens = 0
+    used_questions = 0
+    clip_hits = 0
 
     entropy_sum = 0.
     kl_sum = 0.
@@ -231,15 +250,47 @@ def main():
 
     start = time.perf_counter()
 
-    with (a.out / "steps.jsonl").open(
-        "w",
-        encoding="utf-8",
-    ) as log:
+    with (
+        (a.out / "groups.jsonl").open(
+            "w",
+            encoding="utf-8",
+        ) as group_log,
+
+        (a.out / "steps.jsonl").open(
+            "w",
+            encoding="utf-8",
+        ) as log,
+    ):
+        selected = select_groups(
+            groups,
+            a.budget,
+            dapo,
+            counts,
+            group_log,
+        )
+
+        stream = train_windows(
+            model,
+            optimizer,
+            selected,
+            a.accum,
+            a.temperature,
+            a.beta,
+            scale_std=scale_std,
+            fixed_length=fixed_length,
+            dapo=dapo,
+        )
 
         for s in stream:
             step = s["step"]
 
-            tokens += s["tokens"]
+            used_tokens += s["tokens"]
+
+            used_questions += len(
+                s["groups"]
+            )
+
+            clip_hits += s["clip_hits"]
 
             entropy_sum += (
                 s["entropy"] * s["tokens"]
@@ -249,14 +300,9 @@ def main():
                 s["kl"] * len(s["groups"])
             )
 
-            for group in s["groups"]:
-                counts[group["kind"]] += 1
+            s["rollout_tokens"] = counts["tokens"]
 
-                correct += sum(
-                    group["rewards"]
-                )
-
-                truncated += group["truncated"]
+            s["used_tokens"] = used_tokens
 
             if a.save_every and step % a.save_every == 0:
                 path = (
@@ -272,18 +318,20 @@ def main():
 
             log.write(
                 json.dumps(
-                    dict(s, rollout_tokens=tokens),
+                    s,
                     allow_nan=False,
                 ) + "\n"
             )
 
             log.flush()
 
+            group_log.flush()
+
             print(
                 step,
-                tokens,
+                counts["tokens"],
+                used_tokens,
                 s["loss"],
-                s["grad_norm"],
                 flush=True,
             )
 
@@ -296,21 +344,30 @@ def main():
         / 2**30
     )
 
-    digest = save_actor(
-        model,
-        a.out / "adapter",
+    digest = (
+        save_actor(model, a.out / "adapter")
+        if step
+        else None
     )
 
-    n = counts.total()
+    n = counts["questions"]
+
+    tokens = counts["tokens"]
+
+    correct = counts["correct"]
+
+    truncated = counts["truncated"]
 
     report = {
         "condition": a.condition,
         "scale_std": scale_std,
         "fixed_length": fixed_length,
+
         "model": MODEL_NAME,
         "revision": MODEL_REVISION,
         "split_version": manifest["split_version"],
         "train_sha256": manifest["train_sha256"],
+
         "init_adapter_sha256": I1_SHA,
         "adapter_sha256": digest,
         "config": vars(a),
@@ -322,14 +379,30 @@ def main():
         "top_p": 1.0,
 
         "eps": 0.2,
+        "eps_high": DAPO_HIGH if dapo else 0.2,
+
+        "dynamic_sampling": dapo,
+
+        "loss_reduction": {
+            "R2": "response",
+            "R3": "fixed",
+            "R4": "token",
+        }[a.condition],
+
         "updates_per_rollout": 1,
         "optimizer": "AdamW",
         "weight_decay": 0.,
         "max_grad_norm": 1.,
 
         "updates": step,
+
         "questions": n,
+        "used_questions": used_questions,
+
         "rollout_tokens": tokens,
+        "used_tokens": used_tokens,
+        "discarded_tokens": tokens - used_tokens,
+
         "budget_delta": tokens - a.budget,
 
         "stop_reason": (
@@ -339,26 +412,61 @@ def main():
         ),
 
         "reward": correct / (n * a.g),
-        "truncation_rate": truncated / (n * a.g),
 
-        "all_correct_rate": counts["all_correct"] / n,
-        "all_wrong_rate": counts["all_wrong"] / n,
+        "truncation_rate": (
+            truncated / (n * a.g)
+        ),
+
+        "all_correct_rate": (
+            counts["all_correct"] / n
+        ),
+
+        "all_wrong_rate": (
+            counts["all_wrong"] / n
+        ),
+
         "mixed_rate": counts["mixed"] / n,
 
-        "entropy": entropy_sum / tokens,
-        "kl": kl_sum / n,
+        "clip_fraction": (
+            clip_hits / used_tokens
+            if used_tokens
+            else None
+        ),
+
+        "entropy": (
+            entropy_sum / used_tokens
+            if used_tokens
+            else None
+        ),
+
+        "kl": (
+            kl_sum / used_questions
+            if used_questions
+            else None
+        ),
 
         "gpu": torch.cuda.get_device_name(),
+
         "peak_allocated_gib": peak,
+
         "train_seconds": seconds,
+
         "train_gpu_hours": seconds / 3600,
-        "rollout_tokens_per_second": tokens / seconds,
+
+        "rollout_tokens_per_second": (
+            tokens / seconds
+        ),
 
         "torch_version": torch.__version__,
+
         "transformers_version": transformers.__version__,
+
         "peft_version": peft.__version__,
 
-        **wall_metrics(wall, a.hourly_rate),
+        **wall_metrics(
+            wall,
+            a.hourly_rate,
+        ),
     }
 
     text = json.dumps(
