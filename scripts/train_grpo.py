@@ -25,6 +25,9 @@ from grpo_loop import (
     train_windows,
 )
 
+from ppo_loop import train_ppo_windows
+from ppo_value import build_value_head
+
 from prepare_gsm8k import sha256_file
 
 from run_cost import (
@@ -90,6 +93,13 @@ def save_actor(model, path):
     return sha256_file(
         path / "adapter_model.safetensors"
     )
+
+
+def save_checkpoint(model, head, path):
+    digest = save_actor(model, path)
+    if head is not None:
+        torch.save(head.state_dict(), path.parent / "value_head.pt")
+    return digest
 
 
 def main():
@@ -165,13 +175,20 @@ def main():
 
     parser.add_argument(
         "--condition",
-        choices=("R2", "R3", "R4", "R5", "R6"),
+        choices=("R1", "R2", "R3", "R4", "R5", "R6"),
         default="R2",
     )
+
+    parser.add_argument("--ppo-epochs", type=int, default=None)
 
     add_cost_argument(parser)
 
     a = parser.parse_args()
+
+    ppo = a.condition == "R1"
+    if a.ppo_epochs is not None and (not ppo or a.ppo_epochs < 1):
+        parser.error("--ppo-epochs requires R1 and a positive value")
+    epochs = (a.ppo_epochs or 2) if ppo else 1
 
     dapo = a.condition == "R4"
 
@@ -180,7 +197,7 @@ def main():
         "R6": "rloo",
     }.get(a.condition, "token")
 
-    scale_std = a.condition not in ("R3", "R6")
+    scale_std = None if ppo else a.condition not in ("R3", "R6")
 
     if (dapo or policy != "token") and a.beta not in (None, 0.0):
         parser.error(f"{a.condition} requires --beta 0")
@@ -191,7 +208,7 @@ def main():
         a.beta = (0.04 if a.condition == "R2" else 0.0)
 
     if (
-        a.g < 2
+        a.g < (1 if ppo else 2)
         or min(a.micro, a.accum, a.budget) < 1
         or a.save_every < 0
     ):
@@ -212,6 +229,10 @@ def main():
         tok,
         [STOP_STRING],
     )
+
+    head = build_value_head(model) if ppo else None
+    if head is not None:
+        params = [*params, *head.parameters()]
 
     optimizer = torch.optim.AdamW(
         params,
@@ -235,6 +256,7 @@ def main():
             a.g,
             a.micro,
             a.temperature,
+            limit=MAX_NEW_TOKENS,
         )
         for row in rows
     )
@@ -248,10 +270,15 @@ def main():
 
     entropy_sum = 0.
     kl_sum = 0.
+    value_clip_sum = 0.
+    windows = 0
+    optimized_tokens = 0
 
-    torch.cuda.synchronize()
-
-    torch.cuda.reset_peak_memory_stats()
+    device = model.device
+    cuda = device.type == "cuda"
+    if cuda:
+        torch.cuda.synchronize(device)
+        torch.cuda.reset_peak_memory_stats(device)
 
     start = time.perf_counter()
 
@@ -274,53 +301,50 @@ def main():
             group_log,
         )
 
-        stream = train_windows(
-            model,
-            optimizer,
-            selected,
-            a.accum,
-            a.temperature,
-            a.beta,
-            scale_std=scale_std,
-            fixed_length=fixed_length,
-            dapo=dapo,
-            policy=policy
-        )
+        if ppo:
+            stream = train_ppo_windows(
+                model, head, optimizer, selected, a.accum, a.temperature,
+                epochs=epochs, beta=a.beta
+            )
+        else:
+            stream = train_windows(
+                model, optimizer, selected, a.accum, a.temperature, a.beta,
+                scale_std=scale_std, fixed_length=fixed_length,
+                dapo=dapo, policy=policy
+            )
 
         for s in stream:
+            previous_step = step
             step = s["step"]
+            windows += 1
+            n_tokens = s["tokens"]
+            n_groups = len(s["groups"])
+            used_tokens += n_tokens
+            used_questions += n_groups
+            update_tokens = n_tokens * (step - previous_step)
+            optimized_tokens += update_tokens
 
-            used_tokens += s["tokens"]
-
-            used_questions += len(
-                s["groups"]
-            )
+            if ppo:
+                updates = s["updates"]
+                for name in ("loss", "entropy", "kl", "value_clip"):
+                    s[name] = sum(u[name] for u in updates) / len(updates)
+                s["ratio_error"] = max(u["ratio_error"] for u in updates)
+                s["clip_hits"] = sum(
+                    round(n_tokens * u["actor_clip"]) for u in updates
+                )
+                value_clip_sum += s["value_clip"] * update_tokens
 
             clip_hits += s["clip_hits"]
-
-            entropy_sum += (
-                s["entropy"] * s["tokens"]
-            )
-
-            kl_sum += (
-                s["kl"] * len(s["groups"])
-            )
+            entropy_sum += s["entropy"] * update_tokens
+            kl_sum += s["kl"] * (update_tokens if ppo else n_groups)
 
             s["rollout_tokens"] = counts["tokens"]
 
             s["used_tokens"] = used_tokens
 
-            if a.save_every and step % a.save_every == 0:
-                path = (
-                    a.out
-                    / f"step-{step}"
-                    / "adapter"
-                )
-
-                s["adapter_sha256"] = save_actor(
-                    model,
-                    path,
-                )
+            if a.save_every and step // a.save_every > previous_step // a.save_every:
+                path = a.out / f"step-{step}" / "adapter"
+                s["adapter_sha256"] = save_checkpoint(model, head, path)
 
             log.write(
                 json.dumps(
@@ -341,20 +365,11 @@ def main():
                 flush=True,
             )
 
-    torch.cuda.synchronize()
-
+    if cuda:
+        torch.cuda.synchronize(device)
     seconds = time.perf_counter() - start
-
-    peak = (
-        torch.cuda.max_memory_allocated()
-        / 2**30
-    )
-
-    digest = (
-        save_actor(model, a.out / "adapter")
-        if step
-        else None
-    )
+    peak = torch.cuda.max_memory_allocated(device) / 2**30 if cuda else None
+    digest = save_checkpoint(model, head, a.out / "adapter") if step else None
 
     n = counts["questions"]
 
@@ -365,7 +380,7 @@ def main():
     truncated = counts["truncated"]
 
     low, high = 0.2, DAPO_HIGH if dapo else 0.2
-    clip_unit, clip_count = "token", used_tokens
+    clip_unit, clip_count = "token", optimized_tokens
 
     if policy == "gspo":
         low, high = GSPO_LOW, GSPO_HIGH
@@ -402,6 +417,7 @@ def main():
         "dynamic_sampling": dapo,
 
         "loss_reduction": {
+            "R1": "token",
             "R2": "response",
             "R3": "fixed",
             "R4": "token",
@@ -409,12 +425,22 @@ def main():
             "R6": "sequence_sum"
         }[a.condition],
 
-        "updates_per_rollout": 1,
+        "updates_per_rollout": epochs,
+        "ppo": {
+            "gamma": 1.0,
+            "lam": 0.95,
+            "value_eps": 0.2,
+            "vf_coef": 0.5,
+            "ent_coef": 0.0,
+            "advantage_normalization": "window_token",
+        } if ppo else None,
         "optimizer": "AdamW",
         "weight_decay": 0.,
         "max_grad_norm": 1.,
 
         "updates": step,
+        "rollout_windows": windows,
+        "optimized_tokens": optimized_tokens,
 
         "questions": n,
         "used_questions": used_questions,
@@ -453,25 +479,21 @@ def main():
             else None
         ),
 
-        "entropy": (
-            entropy_sum / used_tokens
-            if used_tokens
-            else None
-        ),
-
+        "entropy": entropy_sum / optimized_tokens if optimized_tokens else None,
         "kl": (
-            kl_sum / used_questions
-            if used_questions
-            else None
+            kl_sum / (optimized_tokens if ppo else used_questions)
+            if used_questions else None
         ),
-
-        "gpu": torch.cuda.get_device_name(),
+        "kl_reduction": "update_token" if ppo else "response",
+        "value_clip_fraction": (
+            value_clip_sum / optimized_tokens if ppo and optimized_tokens else None
+        ),
+        "gpu": torch.cuda.get_device_name(device) if cuda else None,
 
         "peak_allocated_gib": peak,
 
         "train_seconds": seconds,
-
-        "train_gpu_hours": seconds / 3600,
+        "train_gpu_hours": seconds / 3600 if cuda else None,
 
         "rollout_tokens_per_second": (
             tokens / seconds
