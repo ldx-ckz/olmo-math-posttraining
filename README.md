@@ -47,6 +47,6 @@ $modelRevision = 'a1847dff35000b4271fa70afc5db10fd29fedbdf'
 
 完整评估的环境信息、指标和耗时写入 `results/base_dev.json`。逐题预测写入 `outputs/base_dev/predictions.jsonl`，由 Git 忽略。相同命令再次运行会重写对应的输出。评估耗时覆盖生成、判分和逐题写盘，从模型加载完毕开始计时。
 
-## IFT 实验与课程
+## IFT 实验
 
 分组、选点规则和评估口径见[实验协议](docs/experiment-protocol.md)。代码入口包括 [IFT 训练](scripts/train_ift.py)、[I1 选点](scripts/select_i1.py)、[RFT 采样与筛选](scripts/rollout_rft.py)和 [I5/I6 配对数据准备](scripts/prepare_stage2.py)。
