@@ -66,6 +66,8 @@ R5 按 [GSPO §4.1，式（5）—（7）](https://arxiv.org/pdf/2507.18071) 对
 
 R6 按 [RLOO §2.2—2.3](https://arxiv.org/pdf/2402.14740) 以同题其他回答的平均奖励为基线，对有效 token 的当前策略对数概率求和，再对回答取平均。项目使用完整题组计算优势后拆分微批次，不做优势标准化、重要性比率修正或裁剪，每个 rollout 窗口更新一次。采样策略作为旧策略记录以诊断概率比，冻结的 I1 参考策略只用于记录 KL，系数为 0。奖励为统一的最终数值 0/1，截断回答按保留文本判分并计入有效 token。论文的 RLHF 设置使用包含 KL 的奖励；[TRL v0.12.2 实现](https://github.com/huggingface/trl/blob/v0.12.2/trl/trainer/rloo_trainer.py)提供留一基线参考，另支持多轮更新和序列比率裁剪，尚未确认其为论文实验原始代码。BF16 下采样策略与训练策略的概率偏差需在正式实验前验证。
 
+R1 的 GAE 按 [PPO §5，式（11）和（12）](https://arxiv.org/pdf/1707.06347#page=5) 逆序递推，价值回归目标为优势加上更新前的价值预测。[OpenAI Baselines PPO2](https://github.com/openai/baselines/blob/master/baselines/ppo2/runner.py#L49-L60) 对未终止的轨迹片段使用下一状态价值。本项目将 EOS、下一题提示和生成长度上限视为回答结束，结束后的价值为 0。按实际保留文本判分，0/1 奖励放在最后一个有效 token，padding 不参与计算。试跑起点为 `gamma=1.0` 和 `lam=0.95`。
+
 ## 数据与统一评估
 
 - 固定 [GSM8K 划分](../splits/gsm8k-v1.json)。6,973 道自划 train 题用于训练、训练用 rollout 与提示示范，500 道 dev 题用于开发与模型选择。官方 test 的 1,319 道题在方案与 checkpoint 冻结后统一评估。
