@@ -146,7 +146,16 @@ def rollout(
 
 
 def update_window(model, optimizer, window, temperature, beta,
-                  *, scale_std=True, fixed_length=None, dapo=False):
+                  *, scale_std=True, fixed_length=None, dapo=False, policy="token"):
+    if policy not in ("token", "gspo"):
+        raise ValueError("Unknown policy")
+    if policy != "token" and (
+       dapo or beta != 0 or fixed_length is not None):
+        raise ValueError("Invalid sequence policy configuration")
+
+    if policy == "gspo" and not scale_std:
+        raise ValueError("GSPO requires standardized rewards")
+
     if dapo and (beta != 0 or not scale_std or fixed_length is not None):
         raise ValueError(
             "R4 requires beta=0, standardized rewards and token mean"
@@ -182,6 +191,7 @@ def update_window(model, optimizer, window, temperature, beta,
                 advantages=advantages[part],
                 fixed_length=fixed_length,
                 dapo=dapo,
+                policy=policy
             )
             weight = stats["tokens"]/tokens if dapo else n/samples
             (loss*weight).backward()
@@ -218,7 +228,8 @@ def train_windows(
     *,
     scale_std=True,
     fixed_length=None,
-    dapo=False
+    dapo=False,
+    policy="token"
 ):
     for step, window in enumerate(
         batched(groups, accum),
@@ -232,7 +243,8 @@ def train_windows(
             beta,
             scale_std=scale_std,
             fixed_length=fixed_length,
-            dapo=dapo
+            dapo=dapo,
+            policy=policy
         )
 
         yield {

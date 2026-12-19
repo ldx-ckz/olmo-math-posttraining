@@ -6,6 +6,8 @@ from grpo import (
     policy_entropy,
     response_mask,
     token_logps,
+    gspo_loss,
+    reference_kl,
 )
 
 from grpo_reference import reference_logps
@@ -14,7 +16,7 @@ DAPO_HIGH = 0.28
 
 
 def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.2,
-                    *, advantages=None, fixed_length=None, scale_std=True, dapo=False):
+                    *, advantages=None, fixed_length=None, scale_std=True, dapo=False, policy="token"):
     g, width = ids.shape
     p = width-old.size(1)
 
@@ -35,19 +37,27 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
     logits = model(input_ids=ids, attention_mask=attention,
                    use_cache=False).logits
     current = token_logps(logits, ids, temperature)[:, p-1:]
-    high = DAPO_HIGH if dapo else eps
-    loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask,
-                                beta, eps, fixed_length=fixed_length,
-                                eps_high=high, token_mean=dapo)
+    if policy == "gspo":
+        loss, ratio, clip_hits = gspo_loss(current, old, advantages, mask)
+        kl = reference_kl(current, ref, mask).detach()
+        ratio_error = (ratio-1).abs().max().item()
+    else:
+        high = DAPO_HIGH if dapo else eps
+        loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask,
+                                    beta, eps, fixed_length=fixed_length,
+                                    eps_high=high, token_mean=dapo)
 
-    a = advantages[:, None]
-    hits = (
-        ((a > 0) & (ratio > 1+high))
-        | ((a < 0) & (ratio < 1-eps))
-    )
+        a = advantages[:, None]
+        hits = (
+            ((a > 0) & (ratio > 1+high))
+            | ((a < 0) & (ratio < 1-eps))
+        )
+
+        clip_hits = (hits & mask).sum().item()
+        ratio_error = (ratio[mask]-1).abs().max().item()
 
     stats = {
-        "clip_hits": (hits & mask).sum().item(),
+        "clip_hits": clip_hits,
         "tokens": lengths.sum().item(),
         "reward": rewards.float().mean().item(),
         "entropy": policy_entropy(
@@ -56,9 +66,7 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
             temperature,
         ).item(),
         "kl": kl.item(),
-        "ratio_error": (
-            ratio[mask] - 1
-        ).abs().max().item(),
+        "ratio_error": ratio_error,
         "loss": loss.item(),
     }
     return loss, stats

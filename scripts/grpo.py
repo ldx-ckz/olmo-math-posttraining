@@ -87,10 +87,7 @@ def grpo_loss(current, old, reference, advantages, mask, beta, eps=0.2,
         current, old, advantages, mask, eps, fixed_length=fixed_length,
         eps_high=eps_high, token_mean=token_mean)
 
-    d = (reference.detach().float()-current.float()).masked_fill(~mask, 0)
-    per_token_kl = torch.expm1(d)-d
-
-    kl = (per_token_kl.sum(1)/mask.sum(1)).mean()
+    kl = reference_kl(current, reference, mask)
     loss = policy+beta*kl if beta else policy
 
     return loss, kl.detach(), ratio
@@ -116,3 +113,32 @@ def policy_entropy(logits, mask, temperature=1.0):
         total -= (logp.exp()*logp).sum()
 
     return total/rows.numel()
+
+
+GSPO_LOW = 3e-4
+GSPO_HIGH = 4e-4
+
+
+def gspo_loss(current, old, advantages, mask):
+    # 每条回答按有效长度计算序列比率并进行裁剪。
+    lengths = mask.sum(1)
+    if (lengths == 0).any():
+        raise ValueError("Empty response")
+    delta = (current.float()-old.detach().float()).masked_fill(~mask, 0)
+    ratio = (delta.sum(1)/lengths).exp()
+
+    a = advantages.detach()
+    clipped = ratio.clamp(1-GSPO_LOW, 1+GSPO_HIGH)
+
+    loss = -torch.minimum(ratio*a, clipped*a).mean()
+
+    hits = (
+        ((a > 0) & (ratio > 1+GSPO_HIGH))
+        | ((a < 0) & (ratio < 1-GSPO_LOW))
+    )
+    return loss, ratio.detach(), hits.sum().item()
+
+
+def reference_kl(current, reference, mask):
+    d = (reference.detach().float()-current.float()).masked_fill(~mask, 0)
+    return ((torch.expm1(d)-d).sum(1)/mask.sum(1)).mean()

@@ -62,6 +62,8 @@ I5 和 I6 尽量匹配第二阶段的题目覆盖与实际参与 loss 的回答 
 
 R4 按 [DAPO §3.2，式（11）](https://arxiv.org/pdf/2503.14476#page=5) 和[作者实现的正确率筛选](https://github.com/volcengine/verl/blob/v0.5.0/recipe/dapo/dapo_ray_trainer.py#L182-L230)保留同时有正确和错误回答的题组。单卡训练逐题采样，在总生成 token 达到预算或题池耗尽时停止采样，并用已保留的题组完成最后一个更新，即使该窗口未攒满。R4 的筛选与优势估计均使用统一的 0/1 正确性奖励。截断回答按保留文本判分，不采用 DAPO §3.4 的 Overlong Reward Shaping。
 
+R5 按 [GSPO §4.1，式（5）—（7）](https://arxiv.org/pdf/2507.18071) 对完整回答的长度归一化重要性比率裁剪，并对回答取平均。采样时的策略为旧策略，训练中的策略为当前策略，冻结的 I1 参考策略只用于记录 KL，系数为 0。优势按题组的奖励均值和总体标准差计算，截断回答按保留文本判分并计入有效 token。裁剪上下幅度分别为 3e-4 和 4e-4，取自论文 §5.1，作为试跑起点。项目每个 rollout 窗口更新一次，论文实验将每批分成四个 minibatch 更新。实现直接计算序列目标，[verl 实现](https://github.com/verl-project/verl/blob/main/verl/trainer/ppo/core_algos.py)提供对应的 GSPO 参考；尚未确认其为论文实验原始代码。BF16 下旧策略和当前策略的概率比偏差仍需在正式实验前验证。
+
 ## 数据与统一评估
 
 - 固定 [GSM8K 划分](../splits/gsm8k-v1.json)。6,973 道自划 train 题用于训练、训练用 rollout 与提示示范，500 道 dev 题用于开发与模型选择。官方 test 的 1,319 道题在方案与 checkpoint 冻结后统一评估。

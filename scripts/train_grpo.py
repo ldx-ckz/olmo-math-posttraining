@@ -36,7 +36,7 @@ from train_ift import (
     MODEL_REVISION,
     load_train_split,
 )
-
+from grpo import GSPO_LOW, GSPO_HIGH
 from grpo_step import DAPO_HIGH
 
 
@@ -166,7 +166,7 @@ def main():
 
     parser.add_argument(
         "--condition",
-        choices=("R2", "R3", "R4"),
+        choices=("R2", "R3", "R4", "R5"),
         default="R2",
     )
 
@@ -175,10 +175,11 @@ def main():
     a = parser.parse_args()
 
     dapo = a.condition == "R4"
+    policy = {"R5": "gspo"}.get(a.condition, "token")
     scale_std = a.condition != "R3"
 
-    if dapo and a.beta not in (None, 0.0):
-        parser.error("R4 requires --beta 0")
+    if (dapo or policy != "token") and a.beta not in (None, 0.0):
+        parser.error(f"{a.condition} requires --beta 0")
 
     fixed_length = (MAX_NEW_TOKENS if a.condition == "R3" else None)
 
@@ -279,6 +280,7 @@ def main():
             scale_std=scale_std,
             fixed_length=fixed_length,
             dapo=dapo,
+            policy=policy
         )
 
         for s in stream:
@@ -358,6 +360,13 @@ def main():
 
     truncated = counts["truncated"]
 
+    low, high = 0.2, DAPO_HIGH if dapo else 0.2
+    clip_unit, clip_count = "token", used_tokens
+
+    if policy == "gspo":
+        low, high = GSPO_LOW, GSPO_HIGH
+        clip_unit, clip_count = "response", used_questions*a.g
+
     report = {
         "condition": a.condition,
         "scale_std": scale_std,
@@ -378,8 +387,9 @@ def main():
         "top_k": 0,
         "top_p": 1.0,
 
-        "eps": 0.2,
-        "eps_high": DAPO_HIGH if dapo else 0.2,
+        "eps": low,
+        "eps_high": high,
+        "clip_unit": clip_unit,
 
         "dynamic_sampling": dapo,
 
@@ -387,6 +397,7 @@ def main():
             "R2": "response",
             "R3": "fixed",
             "R4": "token",
+            "R5": "sequence"
         }[a.condition],
 
         "updates_per_rollout": 1,
@@ -428,8 +439,8 @@ def main():
         "mixed_rate": counts["mixed"] / n,
 
         "clip_fraction": (
-            clip_hits / used_tokens
-            if used_tokens
+            clip_hits / clip_count
+            if clip_count
             else None
         ),
 
