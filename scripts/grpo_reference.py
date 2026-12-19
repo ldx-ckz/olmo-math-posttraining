@@ -7,6 +7,7 @@ from peft import (
 )
 
 from grpo import token_logps
+from peft.tuners.tuners_utils import cast_adapter_dtype
 
 
 def freeze_reference(model):
@@ -21,6 +22,11 @@ def freeze_reference(model):
         deepcopy(model.peft_config["default"]),
     )
 
+    cast_adapter_dtype(
+        model,
+        "reference",
+    )
+
     set_peft_model_state_dict(
         model,
         state,
@@ -29,7 +35,10 @@ def freeze_reference(model):
 
     model.set_adapter("default")
 
-    model.set_requires_grad("reference", False)
+    model.set_requires_grad(
+        "reference",
+        False,
+    )
 
 
 @torch.no_grad()
