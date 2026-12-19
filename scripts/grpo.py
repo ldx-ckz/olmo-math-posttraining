@@ -1,11 +1,14 @@
 import torch
 
 
-def group_advantages(rewards, *, scale_std=True):
+def group_advantages(rewards, *, scale_std=True, leave_one_out=False):
     if rewards.ndim != 2 or rewards.size(1) < 2:
         raise ValueError("Expected [B, G] with G >= 2")
 
     r = rewards.detach().float()
+    if leave_one_out:
+        baseline = (r.sum(1, keepdim=True)-r)/(r.size(1)-1)
+        return r-baseline
     corrected = r-r.mean(dim=1, keepdim=True)
     if not scale_std:
         return corrected
@@ -120,7 +123,6 @@ GSPO_HIGH = 4e-4
 
 
 def gspo_loss(current, old, advantages, mask):
-    # 每条回答按有效长度计算序列比率并进行裁剪。
     lengths = mask.sum(1)
     if (lengths == 0).any():
         raise ValueError("Empty response")
@@ -142,3 +144,9 @@ def gspo_loss(current, old, advantages, mask):
 def reference_kl(current, reference, mask):
     d = (reference.detach().float()-current.float()).masked_fill(~mask, 0)
     return ((torch.expm1(d)-d).sum(1)/mask.sum(1)).mean()
+
+
+def rloo_loss(current, advantages, mask):
+    logp = current.float().masked_fill(~mask, 0).sum(1)
+
+    return -(advantages.detach()*logp).mean()

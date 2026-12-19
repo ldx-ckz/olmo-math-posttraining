@@ -147,7 +147,7 @@ def rollout(
 
 def update_window(model, optimizer, window, temperature, beta,
                   *, scale_std=True, fixed_length=None, dapo=False, policy="token"):
-    if policy not in ("token", "gspo"):
+    if policy not in ("token", "gspo", "rloo"):
         raise ValueError("Unknown policy")
     if policy != "token" and (
        dapo or beta != 0 or fixed_length is not None):
@@ -175,7 +175,8 @@ def update_window(model, optimizer, window, temperature, beta,
         "ratio_error": 0.
     }
     for chunks, rewards, _ in window:
-        advantages = group_advantages(rewards[None, :], scale_std=scale_std)[0]
+        advantages = group_advantages(
+            rewards[None, :], scale_std=scale_std, leave_one_out=policy == "rloo")[0]
         start = 0
         for ids, lengths, old in chunks:
             n = ids.size(0)

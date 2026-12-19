@@ -8,6 +8,7 @@ from grpo import (
     token_logps,
     gspo_loss,
     reference_kl,
+    rloo_loss
 )
 
 from grpo_reference import reference_logps
@@ -30,7 +31,9 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
 
     if advantages is None:
         advantages = group_advantages(
-            rewards[None, :], scale_std=scale_std
+            rewards[None, :],
+            scale_std=scale_std,
+            leave_one_out=policy == "rloo",
         )[0]
 
     ref = reference_logps(model, ids, attention, temperature)[:, p-1:]
@@ -41,6 +44,16 @@ def group_objective(model, ids, lengths, old, rewards, temperature, beta, eps=0.
         loss, ratio, clip_hits = gspo_loss(current, old, advantages, mask)
         kl = reference_kl(current, ref, mask).detach()
         ratio_error = (ratio-1).abs().max().item()
+    elif policy == "rloo":
+        loss = rloo_loss(current, advantages, mask)
+
+        kl = reference_kl(current, ref, mask).detach()
+
+        delta = (current.detach().float() - old.detach().float())
+
+        ratio_error = (delta[mask].exp() - 1).abs().max().item()
+
+        clip_hits = 0
     else:
         high = DAPO_HIGH if dapo else eps
         loss, kl, ratio = grpo_loss(current, old, ref, advantages, mask,

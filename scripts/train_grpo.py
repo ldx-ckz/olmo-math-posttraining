@@ -51,7 +51,6 @@ def budgeted(groups, budget):
 
 
 def select_groups(groups, budget, dynamic, counts, log):
-    # 按所有候选的实际生成 token 计费，再筛选正确与错误回答并存的题组。
     for group in budgeted(groups, budget):
         info = group[2]
         keep = (
@@ -166,7 +165,7 @@ def main():
 
     parser.add_argument(
         "--condition",
-        choices=("R2", "R3", "R4", "R5"),
+        choices=("R2", "R3", "R4", "R5", "R6"),
         default="R2",
     )
 
@@ -175,8 +174,13 @@ def main():
     a = parser.parse_args()
 
     dapo = a.condition == "R4"
-    policy = {"R5": "gspo"}.get(a.condition, "token")
-    scale_std = a.condition != "R3"
+
+    policy = {
+        "R5": "gspo",
+        "R6": "rloo",
+    }.get(a.condition, "token")
+
+    scale_std = a.condition not in ("R3", "R6")
 
     if (dapo or policy != "token") and a.beta not in (None, 0.0):
         parser.error(f"{a.condition} requires --beta 0")
@@ -367,6 +371,10 @@ def main():
         low, high = GSPO_LOW, GSPO_HIGH
         clip_unit, clip_count = "response", used_questions*a.g
 
+    if policy == "rloo":
+        low = high = clip_unit = None
+        clip_count = 0
+
     report = {
         "condition": a.condition,
         "scale_std": scale_std,
@@ -397,7 +405,8 @@ def main():
             "R2": "response",
             "R3": "fixed",
             "R4": "token",
-            "R5": "sequence"
+            "R5": "sequence",
+            "R6": "sequence_sum"
         }[a.condition],
 
         "updates_per_rollout": 1,
