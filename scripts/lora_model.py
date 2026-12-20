@@ -1,7 +1,7 @@
 from peft import get_peft_model
 
 from eval_base import load_model
-from lora_conditions import build_standard_lora_config
+from lora_conditions import build_standard_lora_config, build_pissa_config
 from train_ift import MODEL_REVISION
 
 
@@ -28,3 +28,8 @@ def build_lora_training_model(config, *, gradient_checkpointing: bool):
     model.train()
     trainable = [param for param in model.parameters() if param.requires_grad]
     return model, tokenizer, trainable
+
+
+def build_pissa_model(*, gradient_checkpointing: bool = True):
+    return build_lora_training_model(build_pissa_config(),
+                                     gradient_checkpointing=gradient_checkpointing)

@@ -11,7 +11,9 @@ from torch.utils.data import DataLoader
 
 from eval_base import MODEL_NAME
 from ift_data import IFTDataset, collate_batch
-from lora_model import build_dora_model, build_standard_lora_model
+from math import prod
+from safetensors import safe_open
+from lora_model import build_dora_model, build_pissa_model, build_standard_lora_model
 from prepare_gsm8k import sha256_file
 from qlora_model import build_qlora_model, qlora_precision
 from run_cost import add_cost_argument, wall_metrics
@@ -20,10 +22,10 @@ from train_ift import LEARNING_RATE, MAX_GRAD_NORM, MODEL_REVISION, load_train_s
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Train an L2, L3, L4 or L5 SFT model."
+        description="Train an L2, L3, L4, L5 or L6 SFT model."
     )
     parser.add_argument(
-        "--condition", choices=("L2", "L3", "L4", "L5"), required=True
+        "--condition", choices=("L2", "L3", "L4", "L5", "L6"), required=True
     )
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
@@ -49,6 +51,11 @@ def run_sft(records, args):
         model, tokenizer, trainable = build_qlora_model()
     elif args.condition == "L5":
         model, tokenizer, trainable = build_dora_model()
+    elif args.condition == "L6":
+        model, tokenizer, trainable = build_pissa_model()
+        model.save_pretrained(args.output_dir/"pissa_init",
+                              safe_serialization=True,
+                              save_embedding_layers=False)
     else:
         model, tokenizer, trainable = build_standard_lora_model(args.condition)
     dataset = IFTDataset(records, tokenizer, variant="I1")
@@ -67,8 +74,16 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
     if epoch < args.epochs:
         checkpoint = checkpoint/f"epoch-{epoch}"
     adapter = checkpoint/"adapter"
-    model.save_pretrained(adapter, safe_serialization=True,
-                          save_embedding_layers=False)
+    initial_adapter = args.output_dir/"pissa_init"
+    save_options = {}
+    if args.condition == "L6":
+        save_options["path_initial_model_for_weight_conversion"] = str(
+            initial_adapter)
+    model.save_pretrained(
+        adapter, safe_serialization=True, save_embedding_layers=False, **save_options
+    )
+    if args.condition == "L6":
+        model.set_adapter("default")
     config = model.peft_config["default"]
     trainable = [p for p in model.parameters() if p.requires_grad]
     report = {
@@ -119,6 +134,18 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
         report["dora_magnitude_params"] = magnitude_params
         report["dora_direction_params"] = report["trainable_params"] - \
             magnitude_params
+    if args.condition == "L6":
+        exported = peft.PeftConfig.from_pretrained(adapter)
+        with safe_open(adapter / "adapter_model.safetensors", framework="pt") as weights:
+            exported_params = sum(prod(weights.get_slice(
+                key).get_shape()) for key in weights.keys())
+        report.update({
+            "lora_initialization": config.init_lora_weights,
+            "pissa_initial_adapter_sha256": sha256_file(initial_adapter / "adapter_model.safetensors"),
+            "exported_lora_rank": exported.r,
+            "exported_lora_alpha": exported.lora_alpha,
+            "exported_adapter_params": exported_params,
+        })
     (checkpoint / "train_metrics.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
