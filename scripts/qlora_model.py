@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 import torch
 from peft import get_peft_model, prepare_model_for_kbit_training
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -48,3 +50,21 @@ def build_qlora_model(*, gradient_checkpointing: bool = True):
     model.train()
     trainable = [p for p in model.parameters() if p.requires_grad]
     return model, tokenizer, trainable
+
+
+def qlora_precision(model):
+    return {
+        "base_precision": "nf4",
+        "quantization_config": model.config.quantization_config.to_dict(),
+        "base_dtype": str(model.get_input_embeddings().weight.dtype),
+        "bitsandbytes_version": version("bitsandbytes"),
+    }
+
+
+def load_qlora_eval_base(revision):
+    if revision != MODEL_REVISION:
+        raise ValueError("L4 evaluation requires the pinned base revision")
+    base, tokenizer = load_qlora_base()
+    base = prepare_model_for_kbit_training(
+        base, use_gradient_checkpointing=False)
+    return base.eval(), tokenizer

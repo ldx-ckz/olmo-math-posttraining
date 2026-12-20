@@ -180,6 +180,42 @@ def evaluation_name(args: argparse.Namespace) -> str:
     return name
 
 
+def load_evaluation_model(revision, adapter):
+    if adapter is None:
+        model, tokenizer = load_model(revision)
+        return model, tokenizer, {}
+
+    from peft import PeftConfig, PeftModel
+
+    config = PeftConfig.from_pretrained(adapter)
+    if (config.base_model_name_or_path, config.revision) != (MODEL_NAME, revision):
+        raise ValueError(
+            "Adapter was trained on a different base model or revision")
+
+    report_path = adapter.parent / "train_metrics.json"
+    training = (
+        json.loads(report_path.read_text(encoding="utf-8"))
+        if report_path.is_file() else {}
+    )
+    precision = {}
+    if training.get("condition") == "L4":
+        from qlora_model import load_qlora_eval_base, qlora_precision
+
+        digest = sha256_file(adapter / "adapter_model.safetensors")
+        if training["revision"] != revision or training["adapter_sha256"] != digest:
+            raise ValueError("L4 checkpoint does not match its training report")
+        model, tokenizer = load_qlora_eval_base(revision)
+        precision = qlora_precision(model)
+        for key in ("base_precision", "quantization_config", "base_dtype"):
+            if precision[key] != training[key]:
+                raise ValueError(f"L4 evaluation differs from training in {key}")
+    else:
+        model, tokenizer = load_model(revision)
+
+    model = PeftModel.from_pretrained(model, adapter, is_trainable=False).eval()
+    return model, tokenizer, precision
+
+
 def main() -> None:
     wall_start = time.perf_counter()
     args = parse_args()
@@ -217,18 +253,8 @@ def main() -> None:
 
     print(
         f"Evaluating {MODEL_NAME}@{args.revision} on {len(records)} dev examples")
-    model, tokenizer = load_model(args.revision)
-    if args.adapter is not None:
-        from peft import PeftConfig, PeftModel
-
-        config = PeftConfig.from_pretrained(args.adapter)
-        if (config.base_model_name_or_path, config.revision) != (MODEL_NAME, args.revision):
-            raise ValueError(
-                "Adapter was trained on a different base model or revision")
-
-        model = PeftModel.from_pretrained(
-            model, args.adapter, is_trainable=False
-        ).eval()
+    model, tokenizer, precision = load_evaluation_model(
+        args.revision, args.adapter)
     stop_string = StopStringCriteria(tokenizer, [STOP_STRING])
     results = []
     torch.cuda.synchronize()
@@ -286,7 +312,10 @@ def main() -> None:
         "num_beams": 1,
         "stop_string": STOP_STRING,
         "eos_token_id": model.config.eos_token_id,
-        "dtype": str(DTYPE).removeprefix("torch."),
+        "dtype": precision.get("quantization_config", {}).get(
+            "bnb_4bit_compute_dtype", str(DTYPE).removeprefix("torch.")
+        ),
+        **precision,
         "batch_size": args.batch_size,
         "gpu": torch.cuda.get_device_name(),
         "torch_version": torch.__version__,
@@ -300,7 +329,8 @@ def main() -> None:
     }
     if args.adapter is not None:
         report["adapter"] = str(args.adapter)
-        report["adapter_sha256"] = sha256_file(args.adapter / "adapter_model.safetensors")
+        report["adapter_sha256"] = sha256_file(
+            args.adapter / "adapter_model.safetensors")
     report["generated_tokens_per_second"] = report["generated_tokens"] / elapsed
     report.update(wall_metrics(wall_start, args.hourly_rate))
     report_path.parent.mkdir(parents=True, exist_ok=True)
