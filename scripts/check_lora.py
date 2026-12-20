@@ -4,9 +4,8 @@ from peft.tuners.lora.layer import LoraLayer
 from torch import nn
 from transformers import AutoConfig, Olmo2Config, Olmo2ForCausalLM
 
-from eval_base import MODEL_NAME
 from lora_conditions import build_standard_lora_config
-from train_ift import MODEL_REVISION
+from train_ift import MODEL_NAME, MODEL_REVISION
 
 
 EXPECTED = {
@@ -20,7 +19,8 @@ def check_injection(base, condition):
     rank, _, _ = EXPECTED[condition]
     targets = {"q_proj", "v_proj"}
     if condition != "L3":
-        targets.update(("k_proj", "o_proj", "gate_proj", "up_proj", "down_proj"))
+        targets.update(
+            ("k_proj", "o_proj", "gate_proj", "up_proj", "down_proj"))
 
     config = build_standard_lora_config(condition)
     assert set(config.target_modules) == targets
