@@ -21,3 +21,9 @@ def build_standard_lora_config(condition: str, *, use_dora: bool = False) -> Lor
         bias="none",
         use_dora=use_dora
     )
+
+
+def build_pissa_config() -> LoraConfig:
+    config = build_standard_lora_config("L1")
+    config.init_lora_weights = "pissa"
+    return config
