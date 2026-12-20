@@ -1,0 +1,22 @@
+from peft import LoraConfig, TaskType
+
+from train_ift import TARGET_MODULES
+
+STANDARD_LORA = {
+    "L1": (8, TARGET_MODULES),
+    "L2": (32, TARGET_MODULES),
+    "L3": (46, ("q_proj", "v_proj")),
+}
+
+
+def build_standard_lora_config(condition: str) -> LoraConfig:
+    rank, targets = STANDARD_LORA[condition]
+    return LoraConfig(
+        task_type=TaskType.CAUSAL_LM,
+        r=rank,
+        lora_alpha=2*rank,
+        lora_dropout=0.0,
+        init_lora_weights=True,
+        target_modules=list(targets),
+        bias="none"
+    )
