@@ -1,0 +1,21 @@
+from peft import get_peft_model
+
+from eval_base import load_model
+from lora_conditions import build_standard_lora_config
+from train_ift import MODEL_REVISION
+
+
+def build_standard_lora_model(condition: str, *, gradient_checkpointing: bool = True):
+    config = build_standard_lora_config(condition)
+    base, tokenizer = load_model(MODEL_REVISION)
+    tokenizer.padding_side = "right"
+
+    if gradient_checkpointing:
+        base.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs={"use_reentrant": False}
+        )
+
+    model = get_peft_model(base, config, revision=MODEL_REVISION)
+    model.train()
+    trainable = [param for param in model.parameters() if param.requires_grad]
+    return model, tokenizer, trainable
