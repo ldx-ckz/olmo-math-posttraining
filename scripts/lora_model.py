@@ -7,6 +7,15 @@ from train_ift import MODEL_REVISION
 
 def build_standard_lora_model(condition: str, *, gradient_checkpointing: bool = True):
     config = build_standard_lora_config(condition)
+    return build_lora_training_model(config, gradient_checkpointing=gradient_checkpointing)
+
+
+def build_dora_model(*, gradient_checkpointing: bool = True):
+    config = build_standard_lora_config("L1", use_dora=True)
+    return build_lora_training_model(config, gradient_checkpointing=gradient_checkpointing)
+
+
+def build_lora_training_model(config, *, gradient_checkpointing: bool):
     base, tokenizer = load_model(MODEL_REVISION)
     tokenizer.padding_side = "right"
 

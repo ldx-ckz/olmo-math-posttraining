@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 
 from eval_base import MODEL_NAME
 from ift_data import IFTDataset, collate_batch
-from lora_model import build_standard_lora_model
+from lora_model import build_dora_model, build_standard_lora_model
 from prepare_gsm8k import sha256_file
 from qlora_model import build_qlora_model, qlora_precision
 from run_cost import add_cost_argument, wall_metrics
@@ -20,9 +20,11 @@ from train_ift import LEARNING_RATE, MAX_GRAD_NORM, MODEL_REVISION, load_train_s
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Train an L2, L3 or L4 SFT model.")
+        description="Train an L2, L3, L4 or L5 SFT model."
+    )
     parser.add_argument(
-        "--condition", choices=("L2", "L3", "L4"), required=True)
+        "--condition", choices=("L2", "L3", "L4", "L5"), required=True
+    )
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--limit", type=int)
@@ -45,6 +47,8 @@ def run_sft(records, args):
     torch.manual_seed(args.seed)
     if args.condition == "L4":
         model, tokenizer, trainable = build_qlora_model()
+    elif args.condition == "L5":
+        model, tokenizer, trainable = build_dora_model()
     else:
         model, tokenizer, trainable = build_standard_lora_model(args.condition)
     dataset = IFTDataset(records, tokenizer, variant="I1")
@@ -106,6 +110,15 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
     }
     if args.condition == "L4":
         report.update(qlora_precision(model))
+    if config.use_dora:
+        magnitude_params = sum(
+            p.numel() for name, p in model.named_parameters()
+            if p.requires_grad and ".lora_magnitude_vector." in name
+        )
+        report["lora_use_dora"] = True
+        report["dora_magnitude_params"] = magnitude_params
+        report["dora_direction_params"] = report["trainable_params"] - \
+            magnitude_params
     (checkpoint / "train_metrics.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )

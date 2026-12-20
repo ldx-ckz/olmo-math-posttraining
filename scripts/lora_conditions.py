@@ -9,7 +9,7 @@ STANDARD_LORA = {
 }
 
 
-def build_standard_lora_config(condition: str) -> LoraConfig:
+def build_standard_lora_config(condition: str, *, use_dora: bool = False) -> LoraConfig:
     rank, targets = STANDARD_LORA[condition]
     return LoraConfig(
         task_type=TaskType.CAUSAL_LM,
@@ -18,5 +18,6 @@ def build_standard_lora_config(condition: str) -> LoraConfig:
         lora_dropout=0.0,
         init_lora_weights=True,
         target_modules=list(targets),
-        bias="none"
+        bias="none",
+        use_dora=use_dora
     )
