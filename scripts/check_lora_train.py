@@ -56,7 +56,7 @@ def check_sft(condition):
         patch("train_ift.torch.cuda.reset_peak_memory_stats"),
         patch("train_ift.torch.cuda.max_memory_allocated", return_value=0),
     ):
-        reports = list(run_sft(records, args))
+        reports = [metrics for _, metrics in run_sft(records, args)]
 
     assert len(reports) == 2
     for epoch, report in enumerate(reports, 1):
