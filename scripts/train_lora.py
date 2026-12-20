@@ -17,31 +17,40 @@ from lora_model import build_dora_model, build_pissa_model, build_standard_lora_
 from prepare_gsm8k import sha256_file
 from qlora_model import build_qlora_model, qlora_precision
 from run_cost import add_cost_argument, wall_metrics
-from train_ift import LEARNING_RATE, MAX_GRAD_NORM, MODEL_REVISION, load_train_split, train
+from train_ift import MAX_GRAD_NORM, MODEL_REVISION, load_train_split, train
+from lora_protocol import (
+    LORA_CONDITIONS,
+    MATCHED_EPOCH,
+    PLANNED_EPOCHS,
+    SFT_DEFAULTS,
+    SHARED_I1_SEED,
+    check_epoch_exposure,
+    load_shared_l1,
+)
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Train an L2, L3, L4, L5 or L6 SFT model."
-    )
-    parser.add_argument(
-        "--condition", choices=("L2", "L3", "L4", "L5", "L6"), required=True
-    )
-    parser.add_argument("--epochs", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=42)
+        description="Run one LoRA experiment condition.")
+    parser.add_argument("--condition", choices=LORA_CONDITIONS, required=True)
+    parser.add_argument("--epochs", type=int, default=PLANNED_EPOCHS)
+    parser.add_argument("--seed", type=int, default=SHARED_I1_SEED)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--i1-root", type=Path)
     add_cost_argument(parser)
-    parser.set_defaults(
-        micro_batch_size=4,
-        grad_accum=4,
-        learning_rate=LEARNING_RATE,
-        scheduler="constant",
-        warmup_ratio=0.0,
-    )
+    parser.set_defaults(**SFT_DEFAULTS)
     args = parser.parse_args()
     if args.epochs < 1:
         parser.error("--epochs must be positive")
+    if args.condition == "L1" and args.seed == SHARED_I1_SEED:
+        if args.i1_root is None:
+            parser.error("L1 seed 42 requires --i1-root")
+        if args.limit is not None or args.epochs != PLANNED_EPOCHS:
+            parser.error(
+                "Shared L1 uses the original full-data three-epoch plan")
+    elif args.i1_root is not None:
+        parser.error("--i1-root only applies to L1 seed 42")
     return args
 
 
@@ -65,6 +74,7 @@ def run_sft(records, args):
     optimizer = torch.optim.AdamW(
         trainable, lr=args.learning_rate, weight_decay=0.0)
     for metrics in train(model, loader, optimizer, trainable, args):
+        check_epoch_exposure(metrics, len(dataset), args)
         yield model, metrics
 
 
@@ -96,6 +106,9 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
         "train_limit": args.limit,
         "examples_per_epoch": metrics["example_exposures"] // epoch,
         "planned_epochs": args.epochs,
+        "fixed_epoch_candidate": (
+            args.limit is None and args.epochs == PLANNED_EPOCHS and epoch == MATCHED_EPOCH
+        ),
         "seed": args.seed,
         "micro_batch_size": args.micro_batch_size,
         "grad_accum": args.grad_accum,
@@ -155,6 +168,16 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
 def main():
     wall_start = time.perf_counter()
     args = parse_args()
+    if args.i1_root is not None:
+        manifest = json.loads(
+            Path("splits/gsm8k-v1.json").read_text(encoding="utf-8"))
+        reference = load_shared_l1(args.i1_root, manifest, args)
+        args.output_dir.mkdir(parents=True, exist_ok=False)
+        report_path = args.output_dir / "l1_reference.json"
+        report_path.write_text(json.dumps(
+            reference, indent=2) + "\n", encoding="utf-8")
+        print(f"Reused I1 checkpoint: {reference['checkpoint']}", flush=True)
+        return
     records, manifest = load_train_split(args.limit)
     args.output_dir.mkdir(parents=True, exist_ok=False)
 
