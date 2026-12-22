@@ -1,0 +1,993 @@
+{
+  "seed": 42,
+  "epoch": 2,
+  "bootstrap": {
+    "repeats": 5000,
+    "seed": 42,
+    "unit": "dev question",
+    "interval": "95% percentile, paired"
+  },
+  "sources": {
+    "paired-2shot.json": "e2c503f5d42b92b5f1c482f467fbf37d3493c1377103893f2e3bbfe3993f1344",
+    "paired-0shot.json": "eaf708c97db39aa938ff5c4030124ee2c1c8b36e82a5f175a56c2361b09f7231",
+    "pissa-dtype-pilot.tar.gz": "1865b448d1bab4c79dfce04d9d67871cefa989102e91a15120b33cfbf88a526f"
+  },
+  "formal": {
+    "L1": {
+      "train": {
+        "condition": "I1",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "gradient_checkpointing": true,
+        "effective_batch_size": 16,
+        "grad_accum": 4,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_initialization": "peft_default_kaiming_uniform_A_zero_B",
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "trainable_params": 6029312,
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.5042804491876017,
+        "train_seconds": 804.0153010506183,
+        "train_gpu_hours": 0.22333758362517175,
+        "input_tokens_per_second": 2815.433981221568,
+        "supervised_tokens_per_second": 1756.6954237741293,
+        "peak_allocated_gib": 5.407804012298584,
+        "adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "wall_seconds": 809.0607989374548
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.5391442488481567,
+          "train_gpu_hours": 0.11096639941808664
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.46941664952704676,
+          "train_gpu_hours": 0.22333758362517175
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.4017016971556346,
+          "train_gpu_hours": 0.3353101144027379
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 222,
+        "parsed_count": 487,
+        "parse_error_count": 13,
+        "wrong_answer_count": 265,
+        "truncated_count": 13,
+        "annotated_count": 489,
+        "avg_output_tokens": 95.952,
+        "eval_gpu_hours": 0.06001041487997605,
+        "peak_allocated_gib": 3.9688973426818848,
+        "vs_L1": {
+          "gained": 0,
+          "lost": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 226,
+        "parsed_count": 488,
+        "parse_error_count": 12,
+        "wrong_answer_count": 262,
+        "truncated_count": 12,
+        "annotated_count": 486,
+        "avg_output_tokens": 100.774,
+        "eval_gpu_hours": 0.0618945358817776,
+        "peak_allocated_gib": 3.468827247619629,
+        "vs_L1": {
+          "gained": 0,
+          "lost": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "L2": {
+      "train": {
+        "condition": "L2",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": true,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 32,
+        "lora_alpha": 64,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "peft_default_kaiming_uniform_A_zero_B",
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 24117248,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.47849341432820414,
+        "train_seconds": 482.94447691645473,
+        "train_gpu_hours": 0.1341512435879041,
+        "input_tokens_per_second": 4687.188917560791,
+        "supervised_tokens_per_second": 2924.580500470937,
+        "peak_allocated_gib": 5.677335262298584,
+        "adapter_sha256": "2c867d5c7f8ed29d77bfc863208ea17f0c777ca51a52e6faa826ce5369d3e9af",
+        "wall_seconds": 489.0849898336455
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.5301083001976952,
+          "train_gpu_hours": 0.06717066421070032
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.4268785284587131,
+          "train_gpu_hours": 0.1341512435879041
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.3122728169509197,
+          "train_gpu_hours": 0.20098715014833335
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 187,
+        "parsed_count": 487,
+        "parse_error_count": 13,
+        "wrong_answer_count": 300,
+        "truncated_count": 12,
+        "annotated_count": 486,
+        "avg_output_tokens": 94.934,
+        "eval_gpu_hours": 0.04534039590869927,
+        "peak_allocated_gib": 4.036280155181885,
+        "vs_L1": {
+          "gained": 27,
+          "lost": 62,
+          "delta_pp": -7.0,
+          "ci95_pp": [
+            -10.6,
+            -3.4
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 214,
+        "parsed_count": 484,
+        "parse_error_count": 16,
+        "wrong_answer_count": 270,
+        "truncated_count": 15,
+        "annotated_count": 485,
+        "avg_output_tokens": 105.296,
+        "eval_gpu_hours": 0.048694713740454365,
+        "peak_allocated_gib": 3.536210060119629,
+        "vs_L1": {
+          "gained": 47,
+          "lost": 59,
+          "delta_pp": -2.4,
+          "ci95_pp": [
+            -6.4,
+            1.6
+          ]
+        }
+      }
+    },
+    "L3": {
+      "train": {
+        "condition": "L3",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": true,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 46,
+        "lora_alpha": 92,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "q_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "peft_default_kaiming_uniform_A_zero_B",
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6029312,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.5130120646981351,
+        "train_seconds": 371.57389413937926,
+        "train_gpu_hours": 0.10321497059427202,
+        "input_tokens_per_second": 6092.064151177673,
+        "supervised_tokens_per_second": 3801.15509264006,
+        "peak_allocated_gib": 5.407804012298584,
+        "adapter_sha256": "01bf199dd3247b7b7e1caafaef88061ff4f4f18b0023875b90ac4f821d033a7c",
+        "wall_seconds": 376.96521439310163
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.5430517347537852,
+          "train_gpu_hours": 0.05183546628233873
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.482972394642485,
+          "train_gpu_hours": 0.10321497059427202
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.43156752520092817,
+          "train_gpu_hours": 0.15452660963146223
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 208,
+        "parsed_count": 490,
+        "parse_error_count": 10,
+        "wrong_answer_count": 282,
+        "truncated_count": 8,
+        "annotated_count": 459,
+        "avg_output_tokens": 89.03,
+        "eval_gpu_hours": 0.031131059753760282,
+        "peak_allocated_gib": 3.737555503845215,
+        "vs_L1": {
+          "gained": 43,
+          "lost": 57,
+          "delta_pp": -2.8,
+          "ci95_pp": [
+            -6.6,
+            1.0
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 232,
+        "parsed_count": 481,
+        "parse_error_count": 19,
+        "wrong_answer_count": 249,
+        "truncated_count": 19,
+        "annotated_count": 486,
+        "avg_output_tokens": 101.418,
+        "eval_gpu_hours": 0.035507490783929826,
+        "peak_allocated_gib": 3.468918800354004,
+        "vs_L1": {
+          "gained": 48,
+          "lost": 42,
+          "delta_pp": 1.2,
+          "ci95_pp": [
+            -2.4,
+            4.8
+          ]
+        }
+      }
+    },
+    "L4": {
+      "train": {
+        "condition": "L4",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": true,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "peft_default_kaiming_uniform_A_zero_B",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6029312,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.51493597844201,
+        "train_seconds": 623.6327282609418,
+        "train_gpu_hours": 0.17323131340581716,
+        "input_tokens_per_second": 3629.7838413843438,
+        "supervised_tokens_per_second": 2264.8105783970595,
+        "peak_allocated_gib": 5.1470208168029785,
+        "adapter_sha256": "6f576eaf331404f9f15a8f1fe8c5117d4682714a6451a7ee7a11ae105320bca4",
+        "wall_seconds": 631.1878640688956,
+        "base_precision": "nf4",
+        "quantization_config": {
+          "quant_method": "bitsandbytes",
+          "_load_in_8bit": false,
+          "_load_in_4bit": true,
+          "llm_int8_threshold": 6.0,
+          "llm_int8_skip_modules": null,
+          "llm_int8_enable_fp32_cpu_offload": false,
+          "llm_int8_has_fp16_weight": false,
+          "bnb_4bit_quant_type": "nf4",
+          "bnb_4bit_use_double_quant": true,
+          "bnb_4bit_compute_dtype": "bfloat16",
+          "bnb_4bit_quant_storage": "uint8",
+          "load_in_4bit": true,
+          "load_in_8bit": false
+        },
+        "bitsandbytes_version": "0.48.2"
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.5528706632399918,
+          "train_gpu_hours": 0.08676824193913489
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.47700129364402816,
+          "train_gpu_hours": 0.17323131340581716
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.4088446167604955,
+          "train_gpu_hours": 0.259463321259504
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 188,
+        "parsed_count": 492,
+        "parse_error_count": 8,
+        "wrong_answer_count": 304,
+        "truncated_count": 8,
+        "annotated_count": 472,
+        "avg_output_tokens": 88.366,
+        "eval_gpu_hours": 0.07062427047976397,
+        "peak_allocated_gib": 4.034341335296631,
+        "vs_L1": {
+          "gained": 32,
+          "lost": 66,
+          "delta_pp": -6.8,
+          "ci95_pp": [
+            -10.6,
+            -3.0
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 205,
+        "parsed_count": 489,
+        "parse_error_count": 11,
+        "wrong_answer_count": 284,
+        "truncated_count": 11,
+        "annotated_count": 493,
+        "avg_output_tokens": 99.042,
+        "eval_gpu_hours": 0.07617960278229374,
+        "peak_allocated_gib": 3.317450523376465,
+        "vs_L1": {
+          "gained": 35,
+          "lost": 56,
+          "delta_pp": -4.2,
+          "ci95_pp": [
+            -7.8,
+            -0.4
+          ]
+        }
+      }
+    },
+    "L5": {
+      "train": {
+        "condition": "L5",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": true,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "peft_default_kaiming_uniform_A_zero_B",
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6455296,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.502360839657932,
+        "train_seconds": 689.6871368866414,
+        "train_gpu_hours": 0.19157976024628928,
+        "input_tokens_per_second": 3282.143277629461,
+        "supervised_tokens_per_second": 2047.8995829556077,
+        "peak_allocated_gib": 5.4148688316345215,
+        "adapter_sha256": "5a26aa5a40770daea89a6b1ea0a3c64683c79be12434471dcca664b327f40b70",
+        "wall_seconds": 695.4263434233144,
+        "dora_norm_method": "scaled_l2",
+        "dora_norm_scale": 281474976710656.0,
+        "lora_use_dora": true,
+        "dora_magnitude_params": 425984,
+        "dora_direction_params": 6029312
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.537775377750839,
+          "train_gpu_hours": 0.09641428671259847
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.46694630156502515,
+          "train_gpu_hours": 0.19157976024628928
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.3976508627046508,
+          "train_gpu_hours": 0.2872965787834902
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 223,
+        "parsed_count": 490,
+        "parse_error_count": 10,
+        "wrong_answer_count": 267,
+        "truncated_count": 10,
+        "annotated_count": 491,
+        "avg_output_tokens": 96.616,
+        "eval_gpu_hours": 0.1090951353779787,
+        "peak_allocated_gib": 4.417032718658447,
+        "vs_L1": {
+          "gained": 21,
+          "lost": 20,
+          "delta_pp": 0.2,
+          "ci95_pp": [
+            -2.4,
+            2.8
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 232,
+        "parsed_count": 488,
+        "parse_error_count": 12,
+        "wrong_answer_count": 256,
+        "truncated_count": 12,
+        "annotated_count": 488,
+        "avg_output_tokens": 102.14,
+        "eval_gpu_hours": 0.11147884910460562,
+        "peak_allocated_gib": 3.9506921768188477,
+        "vs_L1": {
+          "gained": 23,
+          "lost": 17,
+          "delta_pp": 1.2,
+          "ci95_pp": [
+            -1.4,
+            3.6
+          ]
+        }
+      }
+    },
+    "L6": {
+      "train": {
+        "condition": "L6",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": null,
+        "examples_per_epoch": 6973,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": true,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "pissa",
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6029312,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 13946,
+        "updates": 872,
+        "planned_updates": 1308,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 2263652,
+        "supervised_tokens": 1412410,
+        "mean_train_loss": 0.5089412418719585,
+        "train_seconds": 408.52194438688457,
+        "train_gpu_hours": 0.11347831788524572,
+        "input_tokens_per_second": 5541.078101440354,
+        "supervised_tokens_per_second": 3457.3662918396335,
+        "peak_allocated_gib": 10.293504238128662,
+        "adapter_sha256": "2f5605e806363e3fa35755652147d70bbc79af95a7d38da7dbfd006e089901ad",
+        "wall_seconds": 433.6420122087002,
+        "pissa_initial_adapter_sha256": "d89121c7359b13b1355a9ce3e523290f5f95a552fde305624fcab989ff9846f6",
+        "exported_lora_rank": 16,
+        "exported_lora_alpha": 32,
+        "exported_adapter_params": 12058624
+      },
+      "loss_curve": [
+        {
+          "from_epoch": 1,
+          "to_epoch": 1,
+          "supervised_tokens": 706205,
+          "interval_mean_loss": 0.56349120193181,
+          "train_gpu_hours": 0.06605943270467429
+        },
+        {
+          "from_epoch": 2,
+          "to_epoch": 2,
+          "supervised_tokens": 1412410,
+          "interval_mean_loss": 0.454391281812107,
+          "train_gpu_hours": 0.11347831788524572
+        },
+        {
+          "from_epoch": 3,
+          "to_epoch": 3,
+          "supervised_tokens": 2118615,
+          "interval_mean_loss": 0.3696194752097176,
+          "train_gpu_hours": 0.1608858413194927
+        }
+      ],
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 145,
+        "parsed_count": 468,
+        "parse_error_count": 32,
+        "wrong_answer_count": 323,
+        "truncated_count": 31,
+        "annotated_count": 491,
+        "avg_output_tokens": 105.894,
+        "eval_gpu_hours": 0.054474003244346626,
+        "peak_allocated_gib": 3.9913582801818848,
+        "vs_L1": {
+          "gained": 32,
+          "lost": 109,
+          "delta_pp": -15.4,
+          "ci95_pp": [
+            -19.8,
+            -11.0
+          ]
+        }
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 162,
+        "parsed_count": 461,
+        "parse_error_count": 39,
+        "wrong_answer_count": 299,
+        "truncated_count": 40,
+        "annotated_count": 485,
+        "avg_output_tokens": 113.026,
+        "eval_gpu_hours": 0.05566909076930541,
+        "peak_allocated_gib": 3.491288185119629,
+        "vs_L1": {
+          "gained": 38,
+          "lost": 102,
+          "delta_pp": -12.8,
+          "ci95_pp": [
+            -17.2,
+            -8.4
+          ]
+        }
+      }
+    }
+  },
+  "pissa_pilot": {
+    "bf16": {
+      "train": {
+        "condition": "L6",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": 512,
+        "examples_per_epoch": 512,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": false,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "pissa",
+        "base_dtype": "torch.bfloat16",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6029312,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 1024,
+        "updates": 64,
+        "planned_updates": 96,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 168526,
+        "supervised_tokens": 105410,
+        "mean_train_loss": 0.5442504743846202,
+        "train_seconds": 35.27001151628792,
+        "train_gpu_hours": 0.00979722542119109,
+        "input_tokens_per_second": 4778.166854926418,
+        "supervised_tokens_per_second": 2988.657941076117,
+        "peak_allocated_gib": 5.314940452575684,
+        "adapter_sha256": "44a05e38e37d49aa31563a69fff413b7f94529b5ba3bffe05279ec89e9ab08a7",
+        "wall_seconds": 58.45506669674069,
+        "pissa_initial_adapter_sha256": "d89121c7359b13b1355a9ce3e523290f5f95a552fde305624fcab989ff9846f6",
+        "exported_lora_rank": 16,
+        "exported_lora_alpha": 32,
+        "exported_adapter_params": 12058624
+      },
+      "2shot": {
+        "dtype": "bfloat16",
+        "correct_count": 125,
+        "parsed_count": 490,
+        "parse_error_count": 10,
+        "wrong_answer_count": 365,
+        "truncated_count": 9,
+        "annotated_count": 495,
+        "avg_output_tokens": 91.098,
+        "eval_gpu_hours": 0.041954346095832686,
+        "peak_allocated_gib": 3.9997448921203613
+      },
+      "0shot": {
+        "dtype": "bfloat16",
+        "correct_count": 144,
+        "parsed_count": 485,
+        "parse_error_count": 15,
+        "wrong_answer_count": 341,
+        "truncated_count": 15,
+        "annotated_count": 478,
+        "avg_output_tokens": 95.19,
+        "eval_gpu_hours": 0.04613032902720281,
+        "peak_allocated_gib": 3.4808645248413086
+      }
+    },
+    "fp32": {
+      "train": {
+        "condition": "L6",
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "train_prompt": "gsm8k-0shot",
+        "train_limit": 512,
+        "examples_per_epoch": 512,
+        "planned_epochs": 3,
+        "fixed_epoch_candidate": false,
+        "seed": 42,
+        "micro_batch_size": 4,
+        "grad_accum": 4,
+        "effective_batch_size": 16,
+        "gradient_checkpointing": true,
+        "optimizer": "AdamW",
+        "learning_rate": 0.0002,
+        "scheduler": "constant",
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "lora_rank": 8,
+        "lora_alpha": 16,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "down_proj",
+          "gate_proj",
+          "k_proj",
+          "o_proj",
+          "q_proj",
+          "up_proj",
+          "v_proj"
+        ],
+        "lora_initialization": "pissa",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "trainable_params": 6029312,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "epochs": 2,
+        "example_exposures": 1024,
+        "updates": 64,
+        "planned_updates": 96,
+        "warmup_steps": 0,
+        "last_learning_rate": 0.0002,
+        "input_tokens": 168526,
+        "supervised_tokens": 105410,
+        "mean_train_loss": 0.5443498717665322,
+        "train_seconds": 42.46223626378924,
+        "train_gpu_hours": 0.011795065628830344,
+        "input_tokens_per_second": 3968.8441973018475,
+        "supervised_tokens_per_second": 2482.4410882450647,
+        "peak_allocated_gib": 8.52038860321045,
+        "adapter_sha256": "f1372a322272316df060183232bcd9c56e892a64108e4088bf82d740792839ce",
+        "wall_seconds": 64.07109631039202,
+        "pissa_initial_adapter_sha256": "5ff62bbf52819189cc19aacb65c0c0004cbd75828d1d7f8d395ddd01e0273379",
+        "exported_lora_rank": 16,
+        "exported_lora_alpha": 32,
+        "exported_adapter_params": 12058624
+      },
+      "2shot": {
+        "dtype": "float32",
+        "correct_count": 138,
+        "parsed_count": 491,
+        "parse_error_count": 9,
+        "wrong_answer_count": 353,
+        "truncated_count": 8,
+        "annotated_count": 495,
+        "avg_output_tokens": 90.756,
+        "eval_gpu_hours": 0.03565183478278212,
+        "peak_allocated_gib": 7.629186630249023
+      },
+      "0shot": {
+        "dtype": "float32",
+        "correct_count": 143,
+        "parsed_count": 479,
+        "parse_error_count": 21,
+        "wrong_answer_count": 336,
+        "truncated_count": 20,
+        "annotated_count": 476,
+        "avg_output_tokens": 97.142,
+        "eval_gpu_hours": 0.03967563601753985,
+        "peak_allocated_gib": 6.9492692947387695
+      }
+    },
+    "fp32_vs_bf16": {
+      "2shot": {
+        "gained": 21,
+        "lost": 8,
+        "delta_pp": 2.6,
+        "ci95_pp": [
+          0.6,
+          4.8
+        ]
+      },
+      "0shot": {
+        "gained": 12,
+        "lost": 13,
+        "delta_pp": -0.2,
+        "ci95_pp": [
+          -2.2,
+          1.8
+        ]
+      }
+    }
+  }
+}

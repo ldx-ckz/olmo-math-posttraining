@@ -49,4 +49,12 @@ $modelRevision = 'a1847dff35000b4271fa70afc5db10fd29fedbdf'
 
 ## IFT 实验
 
+在 GSM8K dev 上，完整人工解答微调（I1）的 2-shot 正确率为 **44.4%**，继续学习筛选后的自产解答（I6）达到 **45.8%**。六组结果、选点过程和逐题分析见 [IFT 实验报告](docs/ift-report.md)。
+
 分组、选点规则和评估口径见[实验协议](docs/experiment-protocol.md)。代码入口包括 [IFT 训练](scripts/train_ift.py)、[I1 选点](scripts/select_i1.py)、[RFT 采样与筛选](scripts/rollout_rft.py)和 [I5/I6 配对数据准备](scripts/prepare_stage2.py)。
+
+## LoRA 实验
+
+六组沿用 I1 的训练数据和第 2 轮检查点口径。GSM8K dev 500 题上，DoRA（L5）在 2-shot 下答对 **223 题（44.6%）**，标准 LoRA（L1）答对 **222 题（44.4%）**。0-shot 下，等参数量的 QV r46（L3）与 DoRA 均答对 **232 题（46.4%）**。结果来自训练种子 42。
+
+[LoRA 实验报告](docs/lora-report.md)给出六组逐题得失、配对区间、训练成本和独立的 PiSSA 精度试验。另见[汇总数据](results/lora-seed42/summary.json)、[训练入口](scripts/train_lora.py)、[评估入口](scripts/eval_base.py)和[配对统计](scripts/compare_lora.py)。
