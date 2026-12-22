@@ -43,6 +43,20 @@ from grpo import GSPO_LOW, GSPO_HIGH
 from grpo_step import DAPO_HIGH
 
 
+def timed_rollouts(groups, counts, device):
+    while True:
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        start = time.perf_counter()
+        group = next(groups, None)
+        if group is None:
+            return
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        counts["rollout_seconds"] += time.perf_counter() - start
+        yield group
+
+
 def budgeted(groups, budget):
     total = 0
     for group in groups:
@@ -180,6 +194,7 @@ def main():
     )
 
     parser.add_argument("--ppo-epochs", type=int, default=None)
+    parser.add_argument("--precision", choices=("fp32", "bf16"), default="fp32")
 
     add_cost_argument(parser)
 
@@ -222,7 +237,7 @@ def main():
     random.Random(a.seed).shuffle(rows)
 
     model, tok, params = load_actor(
-        a.ift_root
+        a.ift_root, a.precision
     )
 
     stop = StopStringCriteria(
@@ -294,7 +309,7 @@ def main():
         ) as log,
     ):
         selected = select_groups(
-            groups,
+            timed_rollouts(groups, counts, device),
             a.budget,
             dapo,
             counts,
@@ -334,6 +349,12 @@ def main():
                 )
                 value_clip_sum += s["value_clip"] * update_tokens
 
+            updates = s["updates"] if ppo else [s]
+            counts["nonzero_grad_windows"] += any(u["grad_norm"] > 0 for u in updates)
+            counts["zero_advantage_windows"] += s["zero_advantage"]
+            counts["parameter_change_updates"] += sum(u["parameters_changed"] for u in updates)
+            counts["max_ratio_error"] = max(counts["max_ratio_error"], s["ratio_error"])
+            counts["max_initial_ratio_error"] = max(counts["max_initial_ratio_error"], updates[0]["ratio_error"])
             clip_hits += s["clip_hits"]
             entropy_sum += s["entropy"] * update_tokens
             kl_sum += s["kl"] * (update_tokens if ppo else n_groups)
@@ -403,6 +424,11 @@ def main():
         "init_adapter_sha256": I1_SHA,
         "adapter_sha256": digest,
         "config": vars(a),
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": str(model.get_input_embeddings().weight.dtype),
+        "adapter_dtype": str(params[0].dtype),
+        "tf32_matmul": torch.backends.cuda.matmul.allow_tf32,
+        "tf32_cudnn": torch.backends.cudnn.allow_tf32,
 
         "prompt_version": "gsm8k-0shot-v1",
         "max_new_tokens": MAX_NEW_TOKENS,
@@ -440,6 +466,12 @@ def main():
 
         "updates": step,
         "rollout_windows": windows,
+        "nonzero_grad_windows": counts["nonzero_grad_windows"],
+        "zero_advantage_windows": counts["zero_advantage_windows"],
+        "parameter_change_updates": counts["parameter_change_updates"],
+        "max_initial_ratio_error": counts["max_initial_ratio_error"] if windows else None,
+        "max_ratio_error": counts["max_ratio_error"] if windows else None,
+        "clip_hits": clip_hits if clip_count else None,
         "optimized_tokens": optimized_tokens,
 
         "questions": n,
@@ -493,6 +525,8 @@ def main():
         "peak_allocated_gib": peak,
 
         "train_seconds": seconds,
+        "rollout_seconds": counts["rollout_seconds"],
+        "sampling_tokens_per_second": tokens / counts["rollout_seconds"],
         "train_gpu_hours": seconds / 3600 if cuda else None,
 
         "rollout_tokens_per_second": (

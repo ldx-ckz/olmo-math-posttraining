@@ -1,5 +1,6 @@
 from peft import get_peft_model
 
+from dora_norm import dora_layers
 from eval_base import load_model
 from lora_conditions import build_standard_lora_config, build_pissa_config
 from train_ift import MODEL_REVISION
@@ -24,7 +25,8 @@ def build_lora_training_model(config, *, gradient_checkpointing: bool):
             gradient_checkpointing_kwargs={"use_reentrant": False}
         )
 
-    model = get_peft_model(base, config, revision=MODEL_REVISION)
+    with dora_layers(config):
+        model = get_peft_model(base, config, revision=MODEL_REVISION)
     model.train()
     trainable = [param for param in model.parameters() if param.requires_grad]
     return model, tokenizer, trainable

@@ -17,13 +17,14 @@ from grpo_rollout import sample_group
 from grpo_step import group_objective
 
 from prepare_gsm8k import sha256_file
+from rl_metrics import measured_step
 
 from rollout_rft import (
     classify_group,
     compute_reward,
 )
 
-from train_ift import build_lora_model
+from train_ift import EXPECTED_TRAINABLE_PARAMS, build_lora_model
 
 
 I1_SHA = (
@@ -32,13 +33,20 @@ I1_SHA = (
 )
 
 
-def load_actor(root):
+def load_actor(root, precision="fp32"):
+    if precision not in ("fp32", "bf16"):
+        raise ValueError("Expected fp32 or bf16")
+    torch.set_float32_matmul_precision("highest")
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
     selection = Path(root) / "outputs/i1-selection.json"
 
     selected = json.loads(
         selection.read_text(encoding="utf-8")
     )["selected"]
 
+    if selected["epoch"] != 2:
+        raise ValueError("Expected I1 epoch 2")
     adapter = Path(root) / selected["adapter"]
 
     digest = sha256_file(
@@ -48,11 +56,21 @@ def load_actor(root):
     if digest != I1_SHA or digest != selected["adapter_sha256"]:
         raise ValueError("I1 SHA-256 mismatch")
 
-    model, tok, params = build_lora_model(
+    model, tok, _ = build_lora_model(
         init_adapter=adapter,
     )
 
     freeze_reference(model)
+    if model.get_input_embeddings().weight.dtype != torch.bfloat16:
+        raise ValueError("Expected a BF16 base before RL precision conversion")
+    if precision == "fp32":
+        model.float()
+        if any(p.dtype != torch.float32 for p in model.parameters() if p.is_floating_point()):
+            raise ValueError("Incomplete FP32 conversion")
+    params = [p for p in model.parameters() if p.requires_grad]
+    if (sum(p.numel() for p in params) != EXPECTED_TRAINABLE_PARAMS
+            or any(p.dtype != torch.float32 for p in params)):
+        raise ValueError("Unexpected I1 actor parameters")
 
     return model, tok, params
 
@@ -174,9 +192,11 @@ def update_window(model, optimizer, window, temperature, beta,
         "clip_hits": 0,
         "ratio_error": 0.
     }
+    active_groups = []
     for chunks, rewards, _ in window:
         advantages = group_advantages(
             rewards[None, :], scale_std=scale_std, leave_one_out=policy == "rloo")[0]
+        active_groups.append(advantages.any())
         start = 0
         for ids, lengths, old in chunks:
             n = ids.size(0)
@@ -209,10 +229,12 @@ def update_window(model, optimizer, window, temperature, beta,
     norm = torch.nn.utils.clip_grad_norm_(
         params, 1.0, error_if_nonfinite=True
     )
-    optimizer.step()
+    changed = measured_step(optimizer)
 
     return {
         **metrics,
+        "parameters_changed": changed,
+        "zero_advantage": not torch.stack(active_groups).any().item(),
         "grad_norm": norm.item(),
         "tokens": tokens,
         "groups": [info for _, _, info in window]

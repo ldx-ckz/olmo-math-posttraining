@@ -10,6 +10,7 @@ from transformers import AutoConfig, Olmo2Config, Olmo2ForCausalLM
 
 import train_lora
 from check_lora_train import TinyTokenizer
+from dora_norm import DORA_SETTINGS, ScaledDoraLinearLayer
 from eval_base import MODEL_NAME, load_evaluation_model
 from lora_model import build_dora_model
 from prepare_gsm8k import sha256_file
@@ -39,6 +40,19 @@ def check_full_budget():
     print("[PASS] L5 OLMo budget: direction=6,029,312 magnitude=425,984 total=6,455,296")
 
 
+def check_underflow():
+    weight = torch.randn(5, 2048, dtype=torch.bfloat16)
+    weight[:4] *= torch.tensor([1e-27, 1e-26, 1e-25, 1e-24])[:, None]
+    assert weight[0].float().norm() == 0
+    layer = ScaledDoraLinearLayer(False)
+    for w in (weight, weight.float()):
+        norm = layer.get_weight_norm(w, torch.zeros_like(w), 2.)
+        assert (norm > 0).all()
+        torch.testing.assert_close(norm, w.double().norm(dim=1).to(w.dtype),
+                                   atol=0, rtol=0.008 if w.dtype == torch.bfloat16 else 1e-5)
+    print("[PASS] BF16 and FP32 tiny row norms against FP64")
+
+
 def check_training_and_reload(output):
     config = Olmo2Config(
         vocab_size=32,
@@ -49,6 +63,8 @@ def check_training_and_reload(output):
         num_key_value_heads=4,
     )
     pristine = Olmo2ForCausalLM(config).eval()
+    with torch.no_grad():
+        pristine.model.layers[0].self_attn.q_proj.weight[:4].mul_(1e-25)
     pristine.name_or_path = MODEL_NAME
     training_base = deepcopy(pristine)
     base_params = tuple(training_base.parameters())
@@ -75,6 +91,8 @@ def check_training_and_reload(output):
     trained = save.call_args.args[0].eval()
     magnitude = magnitude_parameters(trained)
     assert len(magnitude) == 7
+    assert sum(isinstance(m, ScaledDoraLinearLayer) for m in trained.modules()) == 7
+    assert all(torch.isfinite(p.grad).all() for p in trained.parameters() if p.requires_grad)
     assert all(p.requires_grad for p in magnitude.values())
     assert any(
         p.grad is not None and p.grad.count_nonzero().item() > 0
@@ -86,6 +104,7 @@ def check_training_and_reload(output):
     report = json.loads(
         (output / "train_metrics.json").read_text(encoding="utf-8"))
     assert report["condition"] == "L5" and report["updates"] == 1
+    assert DORA_SETTINGS.items() <= report.items()
     assert report["lora_use_dora"] and PeftConfig.from_pretrained(
         adapter).use_dora
     assert report["dora_direction_params"] == 7_936
@@ -95,7 +114,9 @@ def check_training_and_reload(output):
         adapter / "adapter_model.safetensors")
 
     with patch("eval_base.load_model", return_value=(pristine, TinyTokenizer())) as load:
-        reloaded, _, _ = load_evaluation_model(MODEL_REVISION, adapter)
+        reloaded, _, settings = load_evaluation_model(MODEL_REVISION, adapter)
+    assert settings == DORA_SETTINGS
+    assert sum(isinstance(m, ScaledDoraLinearLayer) for m in reloaded.modules()) == 7
 
     load.assert_called_once_with(MODEL_REVISION)
     assert all(not p.requires_grad for p in reloaded.parameters())
@@ -116,6 +137,7 @@ def main():
     torch.manual_seed(42)
     torch.set_num_threads(1)
     check_full_budget()
+    check_underflow()
     with TemporaryDirectory() as folder:
         check_training_and_reload(Path(folder) / "l5")
 

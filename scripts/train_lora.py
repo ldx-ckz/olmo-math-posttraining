@@ -9,6 +9,7 @@ import torch
 import transformers
 from torch.utils.data import DataLoader
 
+from dora_norm import DORA_SETTINGS
 from eval_base import MODEL_NAME
 from ift_data import IFTDataset, collate_batch
 from math import prod
@@ -139,6 +140,7 @@ def save_checkpoint(model, args, manifest, metrics, wall_start):
     if args.condition == "L4":
         report.update(qlora_precision(model))
     if config.use_dora:
+        report.update(DORA_SETTINGS)
         magnitude_params = sum(
             p.numel() for name, p in model.named_parameters()
             if p.requires_grad and ".lora_magnitude_vector." in name

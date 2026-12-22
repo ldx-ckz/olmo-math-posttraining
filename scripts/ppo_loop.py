@@ -12,6 +12,7 @@ from ppo_loss import (
 )
 
 from ppo_value import actor_critic
+from rl_metrics import measured_step
 
 
 @dataclass
@@ -96,12 +97,13 @@ def update_epoch(model, head, optimizer, batches, temperature, **loss_options):
 
     norm = torch.nn.utils.clip_grad_norm_(params, 1., error_if_nonfinite=True)
 
-    optimizer.step()
+    changed = measured_step(optimizer)
 
     return {
         **{
             k: v.item() for k, v in metrics.items()
         },
+        "parameters_changed": changed,
         "grad_norm": norm.item(),
         "ratio_error": ratio_error
     }
@@ -142,6 +144,9 @@ def train_ppo_windows(model, head, optimizer, groups, accum, temperature, *,
             "window": index,
             "step": step,
             "tokens": tokens,
+            "zero_advantage": not torch.stack([
+                b.advantages[b.mask].any() for b in batches
+            ]).any().item(),
             "groups": [
                 info for _, _, info in window
             ],

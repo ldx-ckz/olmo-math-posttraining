@@ -139,7 +139,7 @@ def check_cpu():
 
     model, tok, stop, rows = fixture()
 
-    chunks, _, _ = rollout(
+    chunks, rewards, _ = rollout(
         model,
         tok,
         stop,
@@ -149,6 +149,8 @@ def check_cpu():
         0.7,
         limit=6,
     )
+    token, sequence, hits = diagnose_group(model, chunks, rewards)
+    assert token < 1e-5 and sequence < 1e-5 and hits == 0
 
     for ids, lengths, old in chunks:
         mask, ref, full, train = replay(
@@ -345,78 +347,28 @@ def check_cpu():
         )
 
 
-def check_i1(root):
-    model, tok, _ = load_actor(root)
-
-    check_pairs(model)
-
-    stop = StopStringCriteria(
-        tok,
-        [STOP_STRING],
-    )
-
-    rows, _ = load_train_split(None)
-
-    row = next(
-        x for x in rows
-        if x["id"] == "gsm8k-train-00071"
-    )
-
-    torch.manual_seed(42)
-
-    chunks, rewards, info = rollout(
-        model,
-        tok,
-        stop,
-        row,
-        4,
-        1,
-        0.7,
-    )
-
-    print(info)
-
-    advantages = group_advantages(
-        rewards[None]
-    )[0]
-
-    for (ids, lengths, old), a in zip(
-        chunks,
-        advantages,
-        strict=True,
-    ):
-        mask, ref, full, train = replay(
-            model,
-            ids,
-            lengths,
-            old,
-        )
-
-        _, ratio, hits = gspo_loss(
-            train,
-            old,
-            a[None],
-            mask,
-        )
-
-        kl = reference_kl(
-            train,
-            ref,
-            mask,
-        )
-
+def diagnose_group(model, chunks, rewards):
+    advantages = group_advantages(rewards[None])[0]
+    sizes = [ids.size(0) for ids, _, _ in chunks]
+    max_token = max_sequence = 0.
+    total_hits = 0
+    for (ids, lengths, old), a in zip(chunks, advantages.split(sizes), strict=True):
+        mask, ref, full, train = replay(model, ids, lengths, old)
+        _, ratio, hits = gspo_loss(train, old, a, mask)
+        kl = reference_kl(train, ref, mask)
+        for score in (train[mask], old[mask], ratio, kl):
+            assert torch.isfinite(score).all()
+        max_token = max(max_token, error(train, old, mask))
+        max_sequence = max(max_sequence, (ratio - 1).abs().max().item())
+        total_hits += hits
         print(
             f"full_old={error(full, old, mask):.6f} "
             f"train_full={error(train, full, mask):.6f} "
             f"train_old={error(train, old, mask):.6f} "
             f"kl={kl.item():.8g} "
-            f"seq={ratio.item():.7f} "
+            f"seq={ratio.tolist()} "
             f"hits={hits}"
         )
-
-        assert torch.isfinite(
-            train[mask]
-        ).all()
 
         torch.testing.assert_close(
             full[mask],
@@ -424,6 +376,34 @@ def check_i1(root):
             atol=1e-5,
             rtol=0,
         )
+    return max_token, max_sequence, total_hits
+
+
+def check_i1(args):
+    rows, _ = load_train_split(None)
+    pool = {r["id"]: r for r in rows}
+    selected = [pool[key] for key in args.ids]
+    model, tok, _ = load_actor(args.ift_root, args.precision)
+    check_pairs(model)
+    print("Base dtype:", model.get_input_embeddings().weight.dtype)
+    stop = StopStringCriteria(tok, [STOP_STRING])
+    for micro in args.micro:
+        token = sequence = 0.
+        mixed = hits = total = 0
+        for seed in args.seeds:
+            torch.manual_seed(seed)
+            for row in selected:
+                chunks, rewards, info = rollout(model, tok, stop, row, args.g, micro, 0.7)
+                print(f"seed={seed} micro={micro}", info)
+                t, s, h = diagnose_group(model, chunks, rewards)
+                token, sequence = max(token, t), max(sequence, s)
+                mixed += int(info["kind"] == "mixed")
+                hits += h
+                total += len(rewards)
+        print(f"precision={args.precision} micro={micro} mixed={mixed} responses={total} "
+              f"max_token_error={token:.9g} max_sequence_error={sequence:.9g} hits={hits}")
+        if args.precision == "fp32" and (hits or sequence >= 3e-4 or not mixed):
+            raise RuntimeError("FP32 replay check failed or no mixed rewards; inspect the groups")
 
 
 if __name__ == "__main__":
@@ -431,10 +411,16 @@ if __name__ == "__main__":
 
     parser.add_argument("--ift-root")
 
-    root = parser.parse_args().ift_root
-
-    if root:
-        check_i1(root)
+    parser.add_argument("--precision", choices=("fp32", "bf16"), default="fp32")
+    parser.add_argument("--ids", nargs="+", default=["gsm8k-train-00071"])
+    parser.add_argument("--seeds", type=int, nargs="+", default=[42])
+    parser.add_argument("--g", type=int, default=4)
+    parser.add_argument("--micro", type=int, nargs="+", default=[1])
+    args = parser.parse_args()
+    if args.g < 2 or min(args.micro) < 1 or max(args.micro) > args.g:
+        parser.error("Require G >= 2 and 1 <= micro <= G")
+    if args.ift_root:
+        check_i1(args)
     else:
         check_precision()
         check_cpu()

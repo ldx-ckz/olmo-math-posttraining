@@ -95,6 +95,11 @@ def check_formal(run, manifest, shots):
         expected_eval), train["condition"])
     budget = SimpleNamespace(epochs=PLANNED_EPOCHS, **SFT_DEFAULTS)
     check_epoch_exposure(train, manifest["train_count"], budget)
+    if train["condition"] == "L5":
+        from dora_norm import DORA_SETTINGS
+
+        for record in (train, evaluation):
+            require_match(DORA_SETTINGS, record, tuple(DORA_SETTINGS), "L5")
     if train["condition"] == "L4":
         if evaluation.get("base_precision") != "nf4":
             raise ValueError("L4 primary analysis requires NF4 evaluation")

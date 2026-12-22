@@ -186,6 +186,7 @@ def load_evaluation_model(revision, adapter):
         return model, tokenizer, {}
 
     from peft import PeftConfig, PeftModel
+    from dora_norm import DORA_SETTINGS, dora_layers
 
     config = PeftConfig.from_pretrained(adapter)
     if (config.base_model_name_or_path, config.revision) != (MODEL_NAME, revision):
@@ -198,6 +199,13 @@ def load_evaluation_model(revision, adapter):
         if report_path.is_file() else {}
     )
     precision = {}
+    if training.get("condition") == "L5" and not getattr(config, "use_dora", False):
+        raise ValueError("L5 requires a DoRA adapter")
+    if getattr(config, "use_dora", False):
+        for key, value in DORA_SETTINGS.items():
+            if training.get(key, value) != value:
+                raise ValueError(f"Incompatible DoRA setting: {key}")
+        precision.update(DORA_SETTINGS)
     if training.get("condition") == "L4":
         from qlora_model import load_qlora_eval_base, qlora_precision
 
@@ -212,7 +220,8 @@ def load_evaluation_model(revision, adapter):
     else:
         model, tokenizer = load_model(revision)
 
-    model = PeftModel.from_pretrained(model, adapter, is_trainable=False).eval()
+    with dora_layers(config):
+        model = PeftModel.from_pretrained(model, adapter, is_trainable=False).eval()
     return model, tokenizer, precision
 
 
