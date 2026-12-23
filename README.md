@@ -58,3 +58,9 @@ $modelRevision = 'a1847dff35000b4271fa70afc5db10fd29fedbdf'
 六组沿用 I1 的训练数据和第 2 轮检查点口径。GSM8K dev 500 题上，DoRA（L5）在 2-shot 下答对 **223 题（44.6%）**，标准 LoRA（L1）答对 **222 题（44.4%）**。0-shot 下，等参数量的 QV r46（L3）与 DoRA 均答对 **232 题（46.4%）**。结果来自训练种子 42。
 
 [LoRA 实验报告](docs/lora-report.md)给出六组逐题得失、配对区间、训练成本和独立的 PiSSA 精度试验。另见[汇总数据](results/lora-seed42/summary.json)、[训练入口](scripts/train_lora.py)、[评估入口](scripts/eval_base.py)和[配对统计](scripts/compare_lora.py)。
+
+## RLVR 实验
+
+R1–R6 从同一个 I1 检查点出发，每组的生成预算为 262,144 个 token，训练种子为 42。在 GSM8K dev 500 题上，Dr.GRPO（R3）在 2-shot 下答对 **227 题（45.4%）**，比 I1 多 5 题。0-shot 下，DAPO-style（R4）答对 **230 题（46.0%）**，比同一提示下的 I1 多 4 题。两种提示下，六组相对 I1 的配对 95% 区间均跨零。
+
+[RLVR 实验报告](docs/rlvr-report.md)分析六组的逐题得失、提示变化、采样效率和训练成本。另见[汇总数据](results/rlvr-seed42/summary.json)、[训练入口](scripts/train_grpo.py)、[评估入口](scripts/eval_base.py)和[配对统计](scripts/compare_rl.py)。

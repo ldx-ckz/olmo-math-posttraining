@@ -1,0 +1,1929 @@
+{
+  "seed": 42,
+  "bootstrap": {
+    "repeats": 5000,
+    "seed": 42,
+    "unit": "dev question",
+    "interval": "95% percentile, paired"
+  },
+  "sources": {
+    "olmo-lora-rlvr-seed42.tar.gz": "1380839b79822e1ee755a4600cbad730e67ba85756c10f9ed52a4bdab24e8de6",
+    "paired-2shot.json": "955180a3ddbe9ff2262bd114949c7710801fc081d73f91172aba5f964d43a42d",
+    "paired-0shot.json": "594635a85baef1ce59141e9309f226eca5dbacb02b105350a9fdbc0ceb3efa74"
+  },
+  "evaluation": {
+    "2shot": {
+      "model": "allenai/OLMo-2-0425-1B",
+      "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+      "split_version": "gsm8k-split-v1",
+      "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+      "dev_sha256": "ff800525a8b4b8ab826d696a4823b3a3116b5f2766ae6638a9d663f1e7f773d0",
+      "num_examples": 500,
+      "prompt_version": "gsm8k-2shot-v1",
+      "demo_ids": [
+        "gsm8k-train-00000",
+        "gsm8k-train-00002"
+      ],
+      "batch_size": 12,
+      "num_shots": 2,
+      "max_new_tokens": 256,
+      "do_sample": false,
+      "num_beams": 1,
+      "stop_string": "\nQuestion:",
+      "eos_token_id": 100257,
+      "dtype": "bfloat16"
+    },
+    "0shot": {
+      "model": "allenai/OLMo-2-0425-1B",
+      "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+      "split_version": "gsm8k-split-v1",
+      "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+      "dev_sha256": "ff800525a8b4b8ab826d696a4823b3a3116b5f2766ae6638a9d663f1e7f773d0",
+      "num_examples": 500,
+      "prompt_version": "gsm8k-0shot-v1",
+      "demo_ids": [],
+      "batch_size": 12,
+      "num_shots": 0,
+      "max_new_tokens": 256,
+      "do_sample": false,
+      "num_beams": 1,
+      "stop_string": "\nQuestion:",
+      "eos_token_id": 100257,
+      "dtype": "bfloat16"
+    }
+  },
+  "baseline": {
+    "condition": "I1",
+    "epoch": 2,
+    "adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+    "shared_train_gpu_hours": 0.22333758362517175,
+    "2shot": {
+      "correct_count": 222,
+      "accuracy": 0.444,
+      "parsed_count": 487,
+      "parse_error_count": 13,
+      "wrong_answer_count": 265,
+      "truncated_count": 13,
+      "annotated_count": 489,
+      "avg_output_tokens": 95.952,
+      "eval_gpu_hours": 0.06001041487997605,
+      "peak_allocated_gib": 3.9688973426818848,
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+      "wall_seconds": 218.30253118090332,
+      "predictions_sha256": "e6fadb9c71806bac54611543723bc4e04ac1288491347f290f81eef0d85162ad"
+    },
+    "0shot": {
+      "correct_count": 226,
+      "accuracy": 0.452,
+      "parsed_count": 488,
+      "parse_error_count": 12,
+      "wrong_answer_count": 262,
+      "truncated_count": 12,
+      "annotated_count": 486,
+      "avg_output_tokens": 100.774,
+      "eval_gpu_hours": 0.0618945358817776,
+      "peak_allocated_gib": 3.468827247619629,
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+      "wall_seconds": 225.74939000047743,
+      "predictions_sha256": "29e279b858aa08edbe816fcf43103e4a43effbbd4b199d40a06243186d33e90c"
+    },
+    "0shot_vs_2shot": {
+      "gained": 53,
+      "lost": 49,
+      "delta_pp": 0.8,
+      "ci95_pp": [
+        -3.0,
+        4.6
+      ]
+    }
+  },
+  "formal": {
+    "R1": {
+      "method": "PPO",
+      "train": {
+        "condition": "R1",
+        "scale_std": null,
+        "fixed_length": null,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "08325e5efafd5606f07951efecb8824e501a697605a3b1f489a8ece6fb86621c",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.0,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R1",
+          "ppo_epochs": 2,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": 0.2,
+        "eps_high": 0.2,
+        "clip_unit": "token",
+        "dynamic_sampling": false,
+        "loss_reduction": "token",
+        "updates_per_rollout": 2,
+        "ppo": {
+          "gamma": 1.0,
+          "lam": 0.95,
+          "value_eps": 0.2,
+          "vf_coef": 0.5,
+          "ent_coef": 0.0,
+          "advantage_normalization": "window_token"
+        },
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 628,
+        "rollout_windows": 314,
+        "nonzero_grad_windows": 314,
+        "zero_advantage_windows": 0,
+        "parameter_change_updates": 628,
+        "max_initial_ratio_error": 8.535020606359467e-05,
+        "max_ratio_error": 0.06311749666929245,
+        "clip_hits": 0,
+        "optimized_tokens": 524486,
+        "questions": 628,
+        "used_questions": 628,
+        "rollout_tokens": 262243,
+        "used_tokens": 262243,
+        "discarded_tokens": 0,
+        "budget_delta": 99,
+        "stop_reason": "budget",
+        "reward": 0.40326433121019106,
+        "truncation_rate": 0.02746815286624204,
+        "all_correct_rate": 0.1767515923566879,
+        "all_wrong_rate": 0.34554140127388533,
+        "mixed_rate": 0.47770700636942676,
+        "clip_fraction": 0.0,
+        "entropy": 0.25135846853091215,
+        "kl": 0.0003000848828191813,
+        "kl_reduction": "update_token",
+        "value_clip_fraction": 0.0,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 8.551121234893799,
+        "train_seconds": 1530.0430201226845,
+        "rollout_seconds": 1263.3779602376744,
+        "sampling_tokens_per_second": 207.57287862665044,
+        "train_gpu_hours": 0.42501195003407904,
+        "rollout_tokens_per_second": 171.39583433345055,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1533.7600299231708,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.278133358269309,
+        "group_counts": {
+          "mixed": 300,
+          "all_correct": 111,
+          "all_wrong": 217
+        },
+        "grad_norm_above_one": 472,
+        "zero_advantage_with_nonzero_grad": 0,
+        "groups_sha256": "a3370ca38074d007e75af939f892001001befa7aa6d9a7b4bcf713dce657a28e",
+        "steps_sha256": "99cae22067d067e36de8ee230397c448dd0935b70cda319858c6f2a2aff2bec7"
+      },
+      "2shot": {
+        "correct_count": 215,
+        "accuracy": 0.43,
+        "parsed_count": 482,
+        "parse_error_count": 18,
+        "wrong_answer_count": 267,
+        "truncated_count": 17,
+        "annotated_count": 487,
+        "avg_output_tokens": 98.946,
+        "eval_gpu_hours": 0.04859816613244928,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "08325e5efafd5606f07951efecb8824e501a697605a3b1f489a8ece6fb86621c",
+        "wall_seconds": 179.2566636884585,
+        "predictions_sha256": "ab30adc94c724e6f44ee15bbf9c2a994ef1d7b1eb8577d885f7d8d37b33aa641",
+        "estimated_cost_cny": 0.14938055307371542,
+        "vs_I1": {
+          "changed_responses": 173,
+          "changed_parsed_outputs": 90,
+          "gained": 9,
+          "lost": 16,
+          "delta_pp": -1.4,
+          "ci95_pp": [
+            -3.4,
+            0.6
+          ],
+          "from_wrong_answer": 9,
+          "to_wrong_answer": 15,
+          "from_parse_error_to_wrong_answer": 2,
+          "gained_under_0shot": {
+            "both_correct": 2,
+            "both_incorrect": 5,
+            "gained": 0,
+            "lost": 2
+          },
+          "lost_under_0shot": {
+            "both_correct": 6,
+            "both_incorrect": 8,
+            "gained": 0,
+            "lost": 2
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 225,
+        "accuracy": 0.45,
+        "parsed_count": 479,
+        "parse_error_count": 21,
+        "wrong_answer_count": 254,
+        "truncated_count": 21,
+        "annotated_count": 488,
+        "avg_output_tokens": 103.606,
+        "eval_gpu_hours": 0.04916706607935743,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "08325e5efafd5606f07951efecb8824e501a697605a3b1f489a8ece6fb86621c",
+        "wall_seconds": 180.97800303716213,
+        "predictions_sha256": "d4529a3d722ae4c6b95ab092cc7589937f1c56dd35c2a8f896a83db215506341",
+        "estimated_cost_cny": 0.15081500253096844,
+        "vs_I1": {
+          "changed_responses": 201,
+          "changed_parsed_outputs": 103,
+          "gained": 14,
+          "lost": 15,
+          "delta_pp": -0.2,
+          "ci95_pp": [
+            -2.2,
+            1.8
+          ],
+          "from_wrong_answer": 14,
+          "to_wrong_answer": 15,
+          "from_parse_error_to_wrong_answer": 2,
+          "gained_under_2shot": {
+            "both_correct": 5,
+            "both_incorrect": 9,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_2shot": {
+            "both_correct": 5,
+            "both_incorrect": 6,
+            "gained": 2,
+            "lost": 2
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 58,
+        "lost": 48,
+        "delta_pp": 2.0,
+        "ci95_pp": [
+          -1.8,
+          6.0
+        ]
+      }
+    },
+    "R2": {
+      "method": "GRPO",
+      "train": {
+        "condition": "R2",
+        "scale_std": true,
+        "fixed_length": null,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "57f116aa525d87704d47fdff244c3b0958ff7f6cafb30a632628199d9e6610d4",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.04,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R2",
+          "ppo_epochs": null,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": 0.2,
+        "eps_high": 0.2,
+        "clip_unit": "token",
+        "dynamic_sampling": false,
+        "loss_reduction": "response",
+        "updates_per_rollout": 1,
+        "ppo": null,
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 316,
+        "rollout_windows": 316,
+        "nonzero_grad_windows": 316,
+        "zero_advantage_windows": 79,
+        "parameter_change_updates": 316,
+        "max_initial_ratio_error": 0.0001246929168701172,
+        "max_ratio_error": 0.0001246929168701172,
+        "clip_hits": 0,
+        "optimized_tokens": 262418,
+        "questions": 632,
+        "used_questions": 632,
+        "rollout_tokens": 262418,
+        "used_tokens": 262418,
+        "discarded_tokens": 0,
+        "budget_delta": 274,
+        "stop_reason": "budget",
+        "reward": 0.4212816455696203,
+        "truncation_rate": 0.02254746835443038,
+        "all_correct_rate": 0.17563291139240506,
+        "all_wrong_rate": 0.3212025316455696,
+        "mixed_rate": 0.5031645569620253,
+        "clip_fraction": 0.0,
+        "entropy": 0.2513672531499787,
+        "kl": 1.8254179755997256e-05,
+        "kl_reduction": "response",
+        "value_clip_fraction": null,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 7.885081768035889,
+        "train_seconds": 1404.2902915515006,
+        "rollout_seconds": 1271.6560807162896,
+        "sampling_tokens_per_second": 206.359253873254,
+        "train_gpu_hours": 0.39008063654208347,
+        "rollout_tokens_per_second": 186.86877035236995,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1408.1746933525428,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.173478911127119,
+        "group_counts": {
+          "mixed": 318,
+          "all_correct": 111,
+          "all_wrong": 203
+        },
+        "grad_norm_above_one": 5,
+        "zero_advantage_with_nonzero_grad": 79,
+        "groups_sha256": "976be851414c22cba3869cedba7fbb41e833a7bd2898fe38e32d5d6f9cbc8a49",
+        "steps_sha256": "1a587ca610d8da477f0c77a9915eece77d92f4c00cc5aaa12bd25151ead8583e",
+        "zero_advantage_grad_norm_range": [
+          5.503093052539043e-05,
+          0.011029166169464588
+        ],
+        "nonzero_advantage_grad_norm_range": [
+          0.18757566809654236,
+          1.5261937379837036
+        ]
+      },
+      "2shot": {
+        "correct_count": 220,
+        "accuracy": 0.44,
+        "parsed_count": 488,
+        "parse_error_count": 12,
+        "wrong_answer_count": 268,
+        "truncated_count": 12,
+        "annotated_count": 492,
+        "avg_output_tokens": 97.024,
+        "eval_gpu_hours": 0.045954432615285944,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "57f116aa525d87704d47fdff244c3b0958ff7f6cafb30a632628199d9e6610d4",
+        "wall_seconds": 169.52157933171839,
+        "predictions_sha256": "251936c4b3f3ccddccb923f914c50cec110471aab05fe0c71e5d6c2046fff61e",
+        "estimated_cost_cny": 0.141267982776432,
+        "vs_I1": {
+          "changed_responses": 137,
+          "changed_parsed_outputs": 70,
+          "gained": 7,
+          "lost": 9,
+          "delta_pp": -0.4,
+          "ci95_pp": [
+            -2.0,
+            1.2
+          ],
+          "from_wrong_answer": 7,
+          "to_wrong_answer": 9,
+          "from_parse_error_to_wrong_answer": 3,
+          "gained_under_0shot": {
+            "both_correct": 2,
+            "both_incorrect": 5,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_0shot": {
+            "both_correct": 1,
+            "both_incorrect": 8,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 228,
+        "accuracy": 0.456,
+        "parsed_count": 486,
+        "parse_error_count": 14,
+        "wrong_answer_count": 258,
+        "truncated_count": 14,
+        "annotated_count": 489,
+        "avg_output_tokens": 102.126,
+        "eval_gpu_hours": 0.048610754979308696,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "57f116aa525d87704d47fdff244c3b0958ff7f6cafb30a632628199d9e6610d4",
+        "wall_seconds": 178.87931212689728,
+        "predictions_sha256": "6549d21be5f290d4f406fdc6b4a7085a791a912ffda107597c636672c6f74f92",
+        "estimated_cost_cny": 0.14906609343908106,
+        "vs_I1": {
+          "changed_responses": 146,
+          "changed_parsed_outputs": 84,
+          "gained": 15,
+          "lost": 13,
+          "delta_pp": 0.4,
+          "ci95_pp": [
+            -1.6,
+            2.4
+          ],
+          "from_wrong_answer": 15,
+          "to_wrong_answer": 12,
+          "from_parse_error_to_wrong_answer": 4,
+          "gained_under_2shot": {
+            "both_correct": 7,
+            "both_incorrect": 8,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_2shot": {
+            "both_correct": 6,
+            "both_incorrect": 7,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 53,
+        "lost": 45,
+        "delta_pp": 1.6,
+        "ci95_pp": [
+          -2.2,
+          5.4
+        ]
+      }
+    },
+    "R3": {
+      "method": "Dr.GRPO",
+      "train": {
+        "condition": "R3",
+        "scale_std": false,
+        "fixed_length": 256,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "12caf728ec5cd37144dbfbefc79f2c80394e2a56431ada840fb067e2e2811653",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.0,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R3",
+          "ppo_epochs": null,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": 0.2,
+        "eps_high": 0.2,
+        "clip_unit": "token",
+        "dynamic_sampling": false,
+        "loss_reduction": "fixed",
+        "updates_per_rollout": 1,
+        "ppo": null,
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 317,
+        "rollout_windows": 317,
+        "nonzero_grad_windows": 225,
+        "zero_advantage_windows": 92,
+        "parameter_change_updates": 317,
+        "max_initial_ratio_error": 7.927417755126953e-05,
+        "max_ratio_error": 7.927417755126953e-05,
+        "clip_hits": 0,
+        "optimized_tokens": 262327,
+        "questions": 633,
+        "used_questions": 633,
+        "rollout_tokens": 262327,
+        "used_tokens": 262327,
+        "discarded_tokens": 0,
+        "budget_delta": 183,
+        "stop_reason": "budget",
+        "reward": 0.4218009478672986,
+        "truncation_rate": 0.018957345971563982,
+        "all_correct_rate": 0.1895734597156398,
+        "all_wrong_rate": 0.33965244865718797,
+        "mixed_rate": 0.4707740916271722,
+        "clip_fraction": 0.0,
+        "entropy": 0.2525804626775905,
+        "kl": 2.274815652160087e-05,
+        "kl_reduction": "response",
+        "value_clip_fraction": null,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 7.885814666748047,
+        "train_seconds": 1387.0443629324436,
+        "rollout_seconds": 1254.4755275901407,
+        "sampling_tokens_per_second": 209.1128876016678,
+        "train_gpu_hours": 0.38529010081456766,
+        "rollout_tokens_per_second": 189.1266112393095,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1390.814307291992,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.1590119227433267,
+        "group_counts": {
+          "mixed": 298,
+          "all_correct": 120,
+          "all_wrong": 215
+        },
+        "grad_norm_above_one": 0,
+        "zero_advantage_with_nonzero_grad": 0,
+        "groups_sha256": "6172e64897c1569a80088de456c0fda21f6f237097dfe26719995125c3ecc140",
+        "steps_sha256": "b8ee7ad6bf55dd5d98d7e91f8541edf968e5662278a9d0ccea1f16e01aa0a65e",
+        "zero_advantage_grad_norm_range": [
+          0.0,
+          0.0
+        ],
+        "nonzero_advantage_grad_norm_range": [
+          0.036770790815353394,
+          0.1705121546983719
+        ]
+      },
+      "2shot": {
+        "correct_count": 227,
+        "accuracy": 0.454,
+        "parsed_count": 491,
+        "parse_error_count": 9,
+        "wrong_answer_count": 264,
+        "truncated_count": 9,
+        "annotated_count": 491,
+        "avg_output_tokens": 95.66,
+        "eval_gpu_hours": 0.04481268520803294,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "12caf728ec5cd37144dbfbefc79f2c80394e2a56431ada840fb067e2e2811653",
+        "wall_seconds": 165.38508444000036,
+        "predictions_sha256": "5925501c8d3b56be1c8c9bf987d605d6c438061fd5defb91d61f4bb384bf7142",
+        "estimated_cost_cny": 0.1378209037000003,
+        "vs_I1": {
+          "changed_responses": 133,
+          "changed_parsed_outputs": 65,
+          "gained": 12,
+          "lost": 7,
+          "delta_pp": 1.0,
+          "ci95_pp": [
+            -0.6,
+            2.8
+          ],
+          "from_wrong_answer": 12,
+          "to_wrong_answer": 7,
+          "from_parse_error_to_wrong_answer": 4,
+          "gained_under_0shot": {
+            "both_correct": 3,
+            "both_incorrect": 9,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_0shot": {
+            "both_correct": 5,
+            "both_incorrect": 2,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 225,
+        "accuracy": 0.45,
+        "parsed_count": 488,
+        "parse_error_count": 12,
+        "wrong_answer_count": 263,
+        "truncated_count": 12,
+        "annotated_count": 486,
+        "avg_output_tokens": 101.338,
+        "eval_gpu_hours": 0.04844637651720809,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "12caf728ec5cd37144dbfbefc79f2c80394e2a56431ada840fb067e2e2811653",
+        "wall_seconds": 178.4087512837723,
+        "predictions_sha256": "095c819b3471a3711e054d0aa3b10fc23a81a548aa54f93ccf5f933711987381",
+        "estimated_cost_cny": 0.14867395940314357,
+        "vs_I1": {
+          "changed_responses": 141,
+          "changed_parsed_outputs": 71,
+          "gained": 10,
+          "lost": 11,
+          "delta_pp": -0.2,
+          "ci95_pp": [
+            -2.0,
+            1.6
+          ],
+          "from_wrong_answer": 10,
+          "to_wrong_answer": 11,
+          "from_parse_error_to_wrong_answer": 4,
+          "gained_under_2shot": {
+            "both_correct": 6,
+            "both_incorrect": 4,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_2shot": {
+            "both_correct": 8,
+            "both_incorrect": 3,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 56,
+        "lost": 58,
+        "delta_pp": -0.4,
+        "ci95_pp": [
+          -4.6,
+          3.6
+        ]
+      }
+    },
+    "R4": {
+      "method": "DAPO-style",
+      "train": {
+        "condition": "R4",
+        "scale_std": true,
+        "fixed_length": null,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "d17572acb9175d0c846c9e920315e471922bbc11ac214defe9e7696f8c5f571d",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.0,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R4",
+          "ppo_epochs": null,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": 0.2,
+        "eps_high": 0.28,
+        "clip_unit": "token",
+        "dynamic_sampling": true,
+        "loss_reduction": "token",
+        "updates_per_rollout": 1,
+        "ppo": null,
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 159,
+        "rollout_windows": 159,
+        "nonzero_grad_windows": 159,
+        "zero_advantage_windows": 0,
+        "parameter_change_updates": 159,
+        "max_initial_ratio_error": 7.236003875732422e-05,
+        "max_ratio_error": 7.236003875732422e-05,
+        "clip_hits": 0,
+        "optimized_tokens": 128341,
+        "questions": 631,
+        "used_questions": 317,
+        "rollout_tokens": 262474,
+        "used_tokens": 128341,
+        "discarded_tokens": 134133,
+        "budget_delta": 330,
+        "stop_reason": "budget",
+        "reward": 0.41561014263074486,
+        "truncation_rate": 0.020998415213946117,
+        "all_correct_rate": 0.1774960380348653,
+        "all_wrong_rate": 0.3201267828843106,
+        "mixed_rate": 0.5023771790808241,
+        "clip_fraction": 0.0,
+        "entropy": 0.24578191745028666,
+        "kl": 1.140265191770156e-05,
+        "kl_reduction": "response",
+        "value_clip_fraction": null,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 7.88911247253418,
+        "train_seconds": 1320.3067011265084,
+        "rollout_seconds": 1255.114632582292,
+        "sampling_tokens_per_second": 209.1235279920066,
+        "train_gpu_hours": 0.3667518614240301,
+        "rollout_tokens_per_second": 198.79774886854142,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1324.0745619032532,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.103395468252711,
+        "group_counts": {
+          "mixed": 317,
+          "all_correct": 112,
+          "all_wrong": 202
+        },
+        "grad_norm_above_one": 3,
+        "zero_advantage_with_nonzero_grad": 0,
+        "groups_sha256": "96e6995068602e54c233803261861587acb634dfdb4c781cb9d24251da186bc7",
+        "steps_sha256": "617911d49dfcfb1a511291cf7e00b893f2d1123052712ad1beba9f09c828fc0a",
+        "nonzero_advantage_grad_norm_range": [
+          0.354663610458374,
+          1.2473492622375488
+        ]
+      },
+      "2shot": {
+        "correct_count": 222,
+        "accuracy": 0.444,
+        "parsed_count": 489,
+        "parse_error_count": 11,
+        "wrong_answer_count": 267,
+        "truncated_count": 11,
+        "annotated_count": 492,
+        "avg_output_tokens": 96.842,
+        "eval_gpu_hours": 0.04633838843321428,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "d17572acb9175d0c846c9e920315e471922bbc11ac214defe9e7696f8c5f571d",
+        "wall_seconds": 170.82212856784463,
+        "predictions_sha256": "cc35df33a345d9597cd4aacbcd26f2443519b34315792f8f71e7339504e411ec",
+        "estimated_cost_cny": 0.14235177380653719,
+        "vs_I1": {
+          "changed_responses": 148,
+          "changed_parsed_outputs": 70,
+          "gained": 11,
+          "lost": 11,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            -1.8,
+            2.0
+          ],
+          "from_wrong_answer": 10,
+          "to_wrong_answer": 11,
+          "from_parse_error_to_wrong_answer": 2,
+          "gained_under_0shot": {
+            "both_correct": 4,
+            "both_incorrect": 6,
+            "gained": 1,
+            "lost": 0
+          },
+          "lost_under_0shot": {
+            "both_correct": 3,
+            "both_incorrect": 7,
+            "gained": 1,
+            "lost": 0
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 230,
+        "accuracy": 0.46,
+        "parsed_count": 484,
+        "parse_error_count": 16,
+        "wrong_answer_count": 254,
+        "truncated_count": 16,
+        "annotated_count": 487,
+        "avg_output_tokens": 102.682,
+        "eval_gpu_hours": 0.04971079179085791,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "d17572acb9175d0c846c9e920315e471922bbc11ac214defe9e7696f8c5f571d",
+        "wall_seconds": 182.952127113007,
+        "predictions_sha256": "0cfd045b374870ff9dcd9d67fa1e486ae71381a59ac9012403bbd7698ef446c2",
+        "estimated_cost_cny": 0.15246010592750583,
+        "vs_I1": {
+          "changed_responses": 148,
+          "changed_parsed_outputs": 69,
+          "gained": 12,
+          "lost": 8,
+          "delta_pp": 0.8,
+          "ci95_pp": [
+            -1.0,
+            2.6
+          ],
+          "from_wrong_answer": 12,
+          "to_wrong_answer": 8,
+          "from_parse_error_to_wrong_answer": 1,
+          "gained_under_2shot": {
+            "both_correct": 5,
+            "both_incorrect": 5,
+            "gained": 1,
+            "lost": 1
+          },
+          "lost_under_2shot": {
+            "both_correct": 3,
+            "both_incorrect": 5,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 53,
+        "lost": 45,
+        "delta_pp": 1.6,
+        "ci95_pp": [
+          -2.2,
+          5.4
+        ]
+      }
+    },
+    "R5": {
+      "method": "GSPO",
+      "train": {
+        "condition": "R5",
+        "scale_std": true,
+        "fixed_length": null,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "e8df64e9086475efa7deba676f14869a2a445ac5abe639bb0284f4435f6536f1",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.0,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R5",
+          "ppo_epochs": null,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": 0.0003,
+        "eps_high": 0.0004,
+        "clip_unit": "response",
+        "dynamic_sampling": false,
+        "loss_reduction": "sequence",
+        "updates_per_rollout": 1,
+        "ppo": null,
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 316,
+        "rollout_windows": 316,
+        "nonzero_grad_windows": 237,
+        "zero_advantage_windows": 79,
+        "parameter_change_updates": 316,
+        "max_initial_ratio_error": 2.6226043701171875e-06,
+        "max_ratio_error": 2.6226043701171875e-06,
+        "clip_hits": 0,
+        "optimized_tokens": 262429,
+        "questions": 632,
+        "used_questions": 632,
+        "rollout_tokens": 262429,
+        "used_tokens": 262429,
+        "discarded_tokens": 0,
+        "budget_delta": 285,
+        "stop_reason": "budget",
+        "reward": 0.4212816455696203,
+        "truncation_rate": 0.02254746835443038,
+        "all_correct_rate": 0.17563291139240506,
+        "all_wrong_rate": 0.3212025316455696,
+        "mixed_rate": 0.5031645569620253,
+        "clip_fraction": 0.0,
+        "entropy": 0.25135558775471806,
+        "kl": 1.8573434398505844e-05,
+        "kl_reduction": "response",
+        "value_clip_fraction": null,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 7.885081768035889,
+        "train_seconds": 1379.777468509972,
+        "rollout_seconds": 1247.8462443891913,
+        "sampling_tokens_per_second": 210.30555741942106,
+        "train_gpu_hours": 0.3832715190305478,
+        "rollout_tokens_per_second": 190.19661212717023,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1383.5264158509672,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.152938679875806,
+        "group_counts": {
+          "mixed": 318,
+          "all_correct": 111,
+          "all_wrong": 203
+        },
+        "grad_norm_above_one": 5,
+        "zero_advantage_with_nonzero_grad": 0,
+        "groups_sha256": "7ffa71c1f3aee2526521d3e225d8d6f7a4be55a4cfd9ad9f3e638d3de24158bc",
+        "steps_sha256": "114439fed1ba53ad4f663755fb2e73f0cefb813756a5d97df9642b2fb4742487",
+        "zero_advantage_grad_norm_range": [
+          0.0,
+          0.0
+        ],
+        "nonzero_advantage_grad_norm_range": [
+          0.1878850907087326,
+          1.5258294343948364
+        ]
+      },
+      "2shot": {
+        "correct_count": 221,
+        "accuracy": 0.442,
+        "parsed_count": 489,
+        "parse_error_count": 11,
+        "wrong_answer_count": 268,
+        "truncated_count": 11,
+        "annotated_count": 492,
+        "avg_output_tokens": 96.294,
+        "eval_gpu_hours": 0.04483552368538868,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "e8df64e9086475efa7deba676f14869a2a445ac5abe639bb0284f4435f6536f1",
+        "wall_seconds": 165.45324489939958,
+        "predictions_sha256": "12847a2a8784a8e41748ccef1d2a25ab80f36772739146be6f9d2f783461e50a",
+        "estimated_cost_cny": 0.13787770408283298,
+        "vs_I1": {
+          "changed_responses": 133,
+          "changed_parsed_outputs": 64,
+          "gained": 9,
+          "lost": 10,
+          "delta_pp": -0.2,
+          "ci95_pp": [
+            -2.0,
+            1.4
+          ],
+          "from_wrong_answer": 9,
+          "to_wrong_answer": 10,
+          "from_parse_error_to_wrong_answer": 3,
+          "gained_under_0shot": {
+            "both_correct": 3,
+            "both_incorrect": 5,
+            "gained": 1,
+            "lost": 0
+          },
+          "lost_under_0shot": {
+            "both_correct": 3,
+            "both_incorrect": 7,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 223,
+        "accuracy": 0.446,
+        "parsed_count": 486,
+        "parse_error_count": 14,
+        "wrong_answer_count": 263,
+        "truncated_count": 14,
+        "annotated_count": 489,
+        "avg_output_tokens": 101.892,
+        "eval_gpu_hours": 0.04934100372302863,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "e8df64e9086475efa7deba676f14869a2a445ac5abe639bb0284f4435f6536f1",
+        "wall_seconds": 181.76369998790324,
+        "predictions_sha256": "abeb33257cc657a612555a2b6ffe8ad08ce82457d629b936ea2384e941f64ec9",
+        "estimated_cost_cny": 0.15146974998991936,
+        "vs_I1": {
+          "changed_responses": 153,
+          "changed_parsed_outputs": 75,
+          "gained": 9,
+          "lost": 12,
+          "delta_pp": -0.6,
+          "ci95_pp": [
+            -2.4,
+            1.2
+          ],
+          "from_wrong_answer": 9,
+          "to_wrong_answer": 11,
+          "from_parse_error_to_wrong_answer": 3,
+          "gained_under_2shot": {
+            "both_correct": 2,
+            "both_incorrect": 6,
+            "gained": 1,
+            "lost": 0
+          },
+          "lost_under_2shot": {
+            "both_correct": 7,
+            "both_incorrect": 5,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 54,
+        "lost": 52,
+        "delta_pp": 0.4,
+        "ci95_pp": [
+          -3.4,
+          4.4
+        ]
+      }
+    },
+    "R6": {
+      "method": "RLOO",
+      "train": {
+        "condition": "R6",
+        "scale_std": false,
+        "fixed_length": null,
+        "model": "allenai/OLMo-2-0425-1B",
+        "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+        "split_version": "gsm8k-split-v1",
+        "train_sha256": "1ff1c93ba3c70d1016b85fe0c7a57badc945f7f4b5376582db668bf0160fddbe",
+        "init_adapter_sha256": "c727ea9d5a44e39d6e99c4205afc4b6fa7b90b67080ab1e439d660ca4cf386b6",
+        "adapter_sha256": "a3005d6c1ce44ff535ae8cb80171c47352ffd340478b951a9af3b5c1a8437859",
+        "config": {
+          "budget": 262144,
+          "g": 4,
+          "micro": 4,
+          "accum": 2,
+          "temperature": 0.7,
+          "beta": 0.0,
+          "lr": 1e-06,
+          "seed": 42,
+          "save_every": 0,
+          "condition": "R6",
+          "ppo_epochs": null,
+          "precision": "fp32",
+          "hourly_rate": 3.0
+        },
+        "base_load_dtype": "torch.bfloat16",
+        "base_dtype": "torch.float32",
+        "adapter_dtype": "torch.float32",
+        "tf32_matmul": false,
+        "tf32_cudnn": false,
+        "prompt_version": "gsm8k-0shot-v1",
+        "max_new_tokens": 256,
+        "stop_string": "\nQuestion:",
+        "top_k": 0,
+        "top_p": 1.0,
+        "eps": null,
+        "eps_high": null,
+        "clip_unit": null,
+        "dynamic_sampling": false,
+        "loss_reduction": "sequence_sum",
+        "updates_per_rollout": 1,
+        "ppo": null,
+        "optimizer": "AdamW",
+        "weight_decay": 0.0,
+        "max_grad_norm": 1.0,
+        "updates": 320,
+        "rollout_windows": 320,
+        "nonzero_grad_windows": 235,
+        "zero_advantage_windows": 85,
+        "parameter_change_updates": 320,
+        "max_initial_ratio_error": 9.250640869140625e-05,
+        "max_ratio_error": 9.250640869140625e-05,
+        "clip_hits": null,
+        "optimized_tokens": 262510,
+        "questions": 639,
+        "used_questions": 639,
+        "rollout_tokens": 262510,
+        "used_tokens": 262510,
+        "discarded_tokens": 0,
+        "budget_delta": 366,
+        "stop_reason": "budget",
+        "reward": 0.418622848200313,
+        "truncation_rate": 0.017996870109546165,
+        "all_correct_rate": 0.19405320813771518,
+        "all_wrong_rate": 0.3270735524256651,
+        "mixed_rate": 0.4788732394366197,
+        "clip_fraction": null,
+        "entropy": 0.2525628535630923,
+        "kl": 1.9748783219946653e-05,
+        "kl_reduction": "response",
+        "value_clip_fraction": null,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "peak_allocated_gib": 7.887036323547363,
+        "train_seconds": 1392.0143408309668,
+        "rollout_seconds": 1259.134172889404,
+        "sampling_tokens_per_second": 208.48453298476045,
+        "train_gpu_hours": 0.38667065023082414,
+        "rollout_tokens_per_second": 188.58282727410258,
+        "torch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "peft_version": "0.18.0",
+        "wall_seconds": 1395.9916842207313,
+        "hourly_rate_cny": 3.0,
+        "estimated_cost_cny": 1.1633264035172761,
+        "group_counts": {
+          "mixed": 306,
+          "all_correct": 124,
+          "all_wrong": 209
+        },
+        "grad_norm_above_one": 235,
+        "zero_advantage_with_nonzero_grad": 0,
+        "groups_sha256": "4ae3a805ae5c4274a66d5b1f6269d12dbb32e7005bc4d74bf8fee8fc441a4381",
+        "steps_sha256": "920e73643cb8a0eb963722e2e487945dbf7fc1db56f7d1232b1e996e07a2583c",
+        "zero_advantage_grad_norm_range": [
+          0.0,
+          0.0
+        ],
+        "nonzero_advantage_grad_norm_range": [
+          14.434818267822266,
+          63.20151138305664
+        ]
+      },
+      "2shot": {
+        "correct_count": 221,
+        "accuracy": 0.442,
+        "parsed_count": 489,
+        "parse_error_count": 11,
+        "wrong_answer_count": 268,
+        "truncated_count": 11,
+        "annotated_count": 493,
+        "avg_output_tokens": 95.23,
+        "eval_gpu_hours": 0.0438347279596039,
+        "peak_allocated_gib": 3.9688973426818848,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "a3005d6c1ce44ff535ae8cb80171c47352ffd340478b951a9af3b5c1a8437859",
+        "wall_seconds": 161.81733985431492,
+        "predictions_sha256": "6196d4dd1d4fa009e18a17c0e3232a0c837c85e6de35f2cd4a5f769876520f2d",
+        "estimated_cost_cny": 0.1348477832119291,
+        "vs_I1": {
+          "changed_responses": 144,
+          "changed_parsed_outputs": 77,
+          "gained": 9,
+          "lost": 10,
+          "delta_pp": -0.2,
+          "ci95_pp": [
+            -2.0,
+            1.4
+          ],
+          "from_wrong_answer": 9,
+          "to_wrong_answer": 10,
+          "from_parse_error_to_wrong_answer": 4,
+          "gained_under_0shot": {
+            "both_correct": 3,
+            "both_incorrect": 5,
+            "gained": 0,
+            "lost": 1
+          },
+          "lost_under_0shot": {
+            "both_correct": 4,
+            "both_incorrect": 6,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      },
+      "0shot": {
+        "correct_count": 227,
+        "accuracy": 0.454,
+        "parsed_count": 486,
+        "parse_error_count": 14,
+        "wrong_answer_count": 259,
+        "truncated_count": 14,
+        "annotated_count": 490,
+        "avg_output_tokens": 101.09,
+        "eval_gpu_hours": 0.04735994992363784,
+        "peak_allocated_gib": 3.468827247619629,
+        "gpu": "NVIDIA GeForce RTX 5090 D",
+        "adapter_sha256": "a3005d6c1ce44ff535ae8cb80171c47352ffd340478b951a9af3b5c1a8437859",
+        "wall_seconds": 174.53953530825675,
+        "predictions_sha256": "944cb108565f22008fdf47133635e5308b1d3668e76b86c6c682af0c8cfc46c5",
+        "estimated_cost_cny": 0.14544961275688062,
+        "vs_I1": {
+          "changed_responses": 141,
+          "changed_parsed_outputs": 74,
+          "gained": 11,
+          "lost": 10,
+          "delta_pp": 0.2,
+          "ci95_pp": [
+            -1.6,
+            2.0
+          ],
+          "from_wrong_answer": 11,
+          "to_wrong_answer": 10,
+          "from_parse_error_to_wrong_answer": 4,
+          "gained_under_2shot": {
+            "both_correct": 5,
+            "both_incorrect": 6,
+            "gained": 0,
+            "lost": 0
+          },
+          "lost_under_2shot": {
+            "both_correct": 4,
+            "both_incorrect": 5,
+            "gained": 1,
+            "lost": 0
+          }
+        }
+      },
+      "0shot_vs_2shot": {
+        "gained": 54,
+        "lost": 48,
+        "delta_pp": 1.2,
+        "ci95_pp": [
+          -2.6,
+          5.0
+        ]
+      }
+    }
+  },
+  "outcome_changes": {
+    "2shot": {
+      "changed_responses": 275,
+      "changed_parsed_outputs": 154,
+      "changed_correctness": 47,
+      "all_correct": 200,
+      "all_incorrect": 253,
+      "gained": {
+        "gsm8k-train-00017": [
+          "R3"
+        ],
+        "gsm8k-train-00591": [
+          "R3",
+          "R6"
+        ],
+        "gsm8k-train-01649": [
+          "R2",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-01855": [
+          "R3"
+        ],
+        "gsm8k-train-02278": [
+          "R2",
+          "R3",
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-02564": [
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-02584": [
+          "R1",
+          "R6"
+        ],
+        "gsm8k-train-02825": [
+          "R1",
+          "R5"
+        ],
+        "gsm8k-train-02899": [
+          "R4"
+        ],
+        "gsm8k-train-03061": [
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-03955": [
+          "R6"
+        ],
+        "gsm8k-train-05265": [
+          "R3",
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-05422": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "gsm8k-train-05466": [
+          "R1",
+          "R3"
+        ],
+        "gsm8k-train-05473": [
+          "R2",
+          "R5"
+        ],
+        "gsm8k-train-05697": [
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-05719": [
+          "R4"
+        ],
+        "gsm8k-train-05739": [
+          "R1"
+        ],
+        "gsm8k-train-05819": [
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "gsm8k-train-06105": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-06139": [
+          "R1"
+        ],
+        "gsm8k-train-06196": [
+          "R1"
+        ],
+        "gsm8k-train-06667": [
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-06683": [
+          "R1",
+          "R2"
+        ],
+        "gsm8k-train-07149": [
+          "R2",
+          "R3",
+          "R5"
+        ]
+      },
+      "lost": {
+        "gsm8k-train-00021": [
+          "R1",
+          "R2"
+        ],
+        "gsm8k-train-00061": [
+          "R1",
+          "R2",
+          "R5"
+        ],
+        "gsm8k-train-00181": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-00552": [
+          "R1"
+        ],
+        "gsm8k-train-01207": [
+          "R4"
+        ],
+        "gsm8k-train-01322": [
+          "R1",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-01579": [
+          "R3"
+        ],
+        "gsm8k-train-02688": [
+          "R1",
+          "R2",
+          "R4",
+          "R5"
+        ],
+        "gsm8k-train-02726": [
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-03166": [
+          "R1",
+          "R4"
+        ],
+        "gsm8k-train-03434": [
+          "R1",
+          "R3",
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-03583": [
+          "R1",
+          "R3"
+        ],
+        "gsm8k-train-03769": [
+          "R2"
+        ],
+        "gsm8k-train-03916": [
+          "R1",
+          "R4"
+        ],
+        "gsm8k-train-04015": [
+          "R2",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-04190": [
+          "R1",
+          "R5"
+        ],
+        "gsm8k-train-04237": [
+          "R1",
+          "R2",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-05177": [
+          "R2",
+          "R3",
+          "R6"
+        ],
+        "gsm8k-train-06136": [
+          "R1"
+        ],
+        "gsm8k-train-06348": [
+          "R1",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-06489": [
+          "R1",
+          "R2",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-07374": [
+          "R1",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ]
+      }
+    },
+    "0shot": {
+      "changed_responses": 295,
+      "changed_parsed_outputs": 174,
+      "changed_correctness": 60,
+      "all_correct": 197,
+      "all_incorrect": 243,
+      "gained": {
+        "gsm8k-train-00045": [
+          "R2",
+          "R5"
+        ],
+        "gsm8k-train-00292": [
+          "R4"
+        ],
+        "gsm8k-train-00519": [
+          "R1",
+          "R6"
+        ],
+        "gsm8k-train-00956": [
+          "R2",
+          "R3",
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-01118": [
+          "R1",
+          "R2",
+          "R5"
+        ],
+        "gsm8k-train-01188": [
+          "R1",
+          "R2",
+          "R3",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-01207": [
+          "R2",
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-02002": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-02153": [
+          "R1"
+        ],
+        "gsm8k-train-02168": [
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-03076": [
+          "R1"
+        ],
+        "gsm8k-train-03500": [
+          "R2",
+          "R3",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-03528": [
+          "R3"
+        ],
+        "gsm8k-train-03656": [
+          "R2"
+        ],
+        "gsm8k-train-03735": [
+          "R4"
+        ],
+        "gsm8k-train-04205": [
+          "R1",
+          "R5"
+        ],
+        "gsm8k-train-04712": [
+          "R1"
+        ],
+        "gsm8k-train-04719": [
+          "R4"
+        ],
+        "gsm8k-train-04912": [
+          "R2"
+        ],
+        "gsm8k-train-05018": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "gsm8k-train-05483": [
+          "R2"
+        ],
+        "gsm8k-train-05697": [
+          "R1",
+          "R2",
+          "R4",
+          "R6"
+        ],
+        "gsm8k-train-05768": [
+          "R1",
+          "R6"
+        ],
+        "gsm8k-train-06498": [
+          "R1",
+          "R2",
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-06538": [
+          "R3"
+        ],
+        "gsm8k-train-06751": [
+          "R4"
+        ],
+        "gsm8k-train-06782": [
+          "R1",
+          "R2",
+          "R3",
+          "R5"
+        ],
+        "gsm8k-train-06968": [
+          "R1"
+        ],
+        "gsm8k-train-07149": [
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-07425": [
+          "R2",
+          "R6"
+        ],
+        "gsm8k-train-07451": [
+          "R6"
+        ]
+      },
+      "lost": {
+        "gsm8k-train-00001": [
+          "R2",
+          "R3",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-00118": [
+          "R5"
+        ],
+        "gsm8k-train-00438": [
+          "R1",
+          "R2"
+        ],
+        "gsm8k-train-00552": [
+          "R1"
+        ],
+        "gsm8k-train-00925": [
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-01322": [
+          "R1"
+        ],
+        "gsm8k-train-01821": [
+          "R1"
+        ],
+        "gsm8k-train-01852": [
+          "R2"
+        ],
+        "gsm8k-train-01960": [
+          "R1",
+          "R3",
+          "R6"
+        ],
+        "gsm8k-train-01988": [
+          "R3",
+          "R5"
+        ],
+        "gsm8k-train-02072": [
+          "R1"
+        ],
+        "gsm8k-train-02125": [
+          "R2",
+          "R4"
+        ],
+        "gsm8k-train-02428": [
+          "R2",
+          "R3",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-02584": [
+          "R1",
+          "R6"
+        ],
+        "gsm8k-train-02873": [
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-03919": [
+          "R1",
+          "R2",
+          "R3",
+          "R5"
+        ],
+        "gsm8k-train-04752": [
+          "R1"
+        ],
+        "gsm8k-train-05254": [
+          "R6"
+        ],
+        "gsm8k-train-05315": [
+          "R2"
+        ],
+        "gsm8k-train-05384": [
+          "R3",
+          "R4"
+        ],
+        "gsm8k-train-05485": [
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-05602": [
+          "R2",
+          "R5"
+        ],
+        "gsm8k-train-05915": [
+          "R1"
+        ],
+        "gsm8k-train-06082": [
+          "R1",
+          "R2",
+          "R4",
+          "R5"
+        ],
+        "gsm8k-train-06105": [
+          "R1"
+        ],
+        "gsm8k-train-06379": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-06549": [
+          "R1"
+        ],
+        "gsm8k-train-07295": [
+          "R1",
+          "R2",
+          "R3",
+          "R5",
+          "R6"
+        ],
+        "gsm8k-train-07457": [
+          "R2",
+          "R4",
+          "R5",
+          "R6"
+        ]
+      }
+    }
+  },
+  "grpo_gspo": {
+    "aligned_train_groups": 632,
+    "identical_reward_vectors": 632,
+    "different_group_token_counts": {
+      "gsm8k-train-06488": [
+        648,
+        659
+      ]
+    },
+    "R5_vs_R2_2shot": {
+      "changed_responses": 110,
+      "changed_parsed_outputs": 58,
+      "gained": 7,
+      "lost": 6,
+      "delta_pp": 0.2,
+      "ci95_pp": [
+        -1.2,
+        1.6
+      ]
+    },
+    "R5_vs_R2_0shot": {
+      "changed_responses": 109,
+      "changed_parsed_outputs": 59,
+      "gained": 6,
+      "lost": 11,
+      "delta_pp": -1.0,
+      "ci95_pp": [
+        -2.6,
+        0.6
+      ]
+    }
+  },
+  "examples": {
+    "gsm8k-train-00017": {
+      "gold": "43",
+      "2shot": {
+        "I1": "52",
+        "R1": "52",
+        "R2": "52",
+        "R3": "43",
+        "R4": "52",
+        "R5": "52",
+        "R6": "52"
+      },
+      "0shot": {
+        "I1": "19",
+        "R1": "19",
+        "R2": "19",
+        "R3": "19",
+        "R4": "19",
+        "R5": "40",
+        "R6": "19"
+      }
+    },
+    "gsm8k-train-00181": {
+      "gold": "21",
+      "2shot": {
+        "I1": "21",
+        "R1": "2",
+        "R2": "121",
+        "R3": "121",
+        "R4": "2",
+        "R5": "121",
+        "R6": "2"
+      },
+      "0shot": {
+        "I1": "2",
+        "R1": "1",
+        "R2": "121",
+        "R3": "2",
+        "R4": "121",
+        "R5": "121",
+        "R6": "2"
+      }
+    },
+    "gsm8k-train-05697": {
+      "gold": "6",
+      "2shot": {
+        "I1": "2",
+        "R1": "2",
+        "R2": "2",
+        "R3": "6",
+        "R4": "6",
+        "R5": "2",
+        "R6": "2"
+      },
+      "0shot": {
+        "I1": "2",
+        "R1": "6",
+        "R2": "6",
+        "R3": "2",
+        "R4": "6",
+        "R5": "2",
+        "R6": "6"
+      }
+    },
+    "gsm8k-train-06105": {
+      "gold": "1400",
+      "2shot": {
+        "I1": "2100",
+        "R1": "1400",
+        "R2": "1400",
+        "R3": "1400",
+        "R4": "1400",
+        "R5": "1400",
+        "R6": "1400"
+      },
+      "0shot": {
+        "I1": "1400",
+        "R1": "2100",
+        "R2": "1400",
+        "R3": "1400",
+        "R4": "1400",
+        "R5": "1400",
+        "R6": "1400"
+      }
+    }
+  },
+  "totals": {
+    "questions": 3795,
+    "rollout_tokens": 1574401,
+    "used_tokens": 1440268,
+    "discarded_tokens": 134133,
+    "rollout_windows": 1742,
+    "updates": 2056,
+    "train_seconds": 8413.476185074076,
+    "rollout_seconds": 7551.604618404992,
+    "train_gpu_hours": 2.337076718076132,
+    "train_estimated_cost_cny": 7.030284743785548,
+    "eval_gpu_hours": 0.5670098670473737,
+    "eval_estimated_cost_cny": 1.741481224698946
+  }
+}
